@@ -162,6 +162,10 @@ body:has(#appView:not(.hidden)) .sidebar {
 .form-availability { min-inline-size:0; margin:0 0 .8rem; padding:.85rem; border:1px solid var(--line); border-radius:12px; background:white; }
 .form-availability legend { padding-inline:.4rem; font-weight:700; }
 .form-availability select { display:block; width:100%; margin:.4rem 0 .7rem; padding:.55rem; border:1px solid var(--line); border-radius:8px; background:white; color:var(--ink); font:inherit; }
+.deadline-picker { padding:.75rem; border:1px solid var(--line); border-radius:9px; background:#fbfaff; }
+.deadline-picker summary { cursor:pointer; font-weight:600; }
+.deadline-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr)); gap:.55rem; margin-block-start:.75rem; }
+#deadlineError { color:#a12040; margin:0; }
 .response-filter { display:grid; gap:.5rem; max-inline-size:24rem; margin-block-end:1rem; }
 .response-filter select { width:100%; padding:.65rem; border:1px solid var(--line); border-radius:9px; background:white; color:var(--ink); font:inherit; }
 .response-group { margin-block:1rem; border:1px solid var(--line); border-radius:12px; padding:.75rem; overflow-wrap:anywhere; }

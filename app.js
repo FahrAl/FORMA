@@ -147,23 +147,59 @@ function showTemplates() {
 }
 
 const availability = $('#formAvailability');
-const deadline = $('#formDeadline');
+const deadlinePicker = $('#formDeadlineField');
+const deadlineControls = ['Year', 'Month', 'Day', 'Hour', 'Minute'].map(part => $(`#deadline${part}`));
+const [deadlineYear, deadlineMonth, deadlineDay, deadlineHour, deadlineMinute] = deadlineControls;
+const deadlineError = $('#deadlineError');
 for (const option of availability.options) option.textContent = translate(option.textContent);
 
 availability.addEventListener('change', updateDeadlineField);
-deadline.addEventListener('input', () => deadline.setCustomValidity(''));
+deadlinePicker.addEventListener('change', event => {
+  if (event.target === deadlineYear || event.target === deadlineMonth) populateDeadlineDays();
+  deadlineError.textContent = '';
+});
+
+function populateDeadlineSelect(select, start, end, format = value => value) {
+  select.replaceChildren(...Array.from({ length: end - start + 1 }, (_, index) => {
+    const value = start + index;
+    return new Option(format(value), value);
+  }));
+}
+
+function populateDeadlineDays(selected = Number(deadlineDay.value)) {
+  const lastDay = new Date(Number(deadlineYear.value), Number(deadlineMonth.value), 0).getDate();
+  populateDeadlineSelect(deadlineDay, 1, lastDay);
+  deadlineDay.value = Math.min(Math.max(1, selected), lastDay);
+}
+
+function initializeDeadline(date) {
+  const year = new Date().getFullYear();
+  const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long' });
+  const twoDigits = value => String(value).padStart(2, '0');
+  populateDeadlineSelect(deadlineYear, year, Math.max(year + 10, date.getFullYear()));
+  populateDeadlineSelect(deadlineMonth, 1, 12, month => monthFormat.format(new Date(year, month - 1, 1)));
+  populateDeadlineSelect(deadlineHour, 0, 23, twoDigits);
+  populateDeadlineSelect(deadlineMinute, 0, 59, twoDigits);
+  deadlineYear.value = date.getFullYear();
+  deadlineMonth.value = date.getMonth() + 1;
+  populateDeadlineDays(date.getDate());
+  deadlineHour.value = date.getHours();
+  deadlineMinute.value = date.getMinutes();
+}
 
 function updateDeadlineField() {
-  $('#formDeadlineField').hidden = availability.value !== 'scheduled';
-  deadline.setCustomValidity('');
+  deadlinePicker.hidden = availability.value !== 'scheduled';
+  deadlinePicker.open = !deadlinePicker.hidden;
+  deadlineError.textContent = '';
 }
 
 function showFormAvailability(closesAt) {
   const date = new Date(closesAt);
   availability.value = !closesAt ? 'open' : date > new Date() ? 'scheduled' : 'closed';
-  deadline.value = availability.value === 'scheduled'
-    ? new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-    : '';
+  const nextHour = new Date();
+  nextHour.setMinutes(0, 0, 0);
+  nextHour.setHours(nextHour.getHours() + 1);
+  initializeDeadline(availability.value === 'scheduled' ? date : nextHour);
   updateDeadlineField();
 }
 
@@ -262,10 +298,12 @@ async function saveForm(publish = false) {
   const existing = cloudForms.find(form => form.id === editing);
   let closesAt = null;
   if (availability.value === 'scheduled') {
-    const date = new Date(deadline.value);
+    const [year, month, day, hour, minute] = deadlineControls.map(select => Number(select.value));
+    const date = new Date(year, month - 1, day, hour, minute);
     if (!(date > new Date())) {
-      deadline.setCustomValidity(translate('اختر موعد إغلاق في المستقبل.'));
-      deadline.reportValidity();
+      deadlinePicker.open = true;
+      deadlineError.textContent = translate('اختر موعد إغلاق في المستقبل.');
+      deadlineYear.focus();
       return false;
     }
     closesAt = date.toISOString();

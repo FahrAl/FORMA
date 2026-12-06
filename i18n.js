@@ -149,6 +149,11 @@ const translations = new Map([["المميزات","Features","Funciones","Funkti
 ["لا توجد إجابات في هذا الرد.","This response has no answers.","Este envío no contiene respuestas.","Diese Einsendung enthält keine Antworten.","Bu gönderimde yanıt yok."],
 ["هذا الرد سابق لحفظ نسخة الاستبيان، وقد تظهر الأسئلة بصيغتها الحالية.","This response predates form snapshots, so questions may reflect the current form.","Este envío es anterior al guardado de versiones, por lo que las preguntas pueden reflejar el formulario actual.","Diese Antwort wurde vor der Versionserfassung gesendet. Die Fragen können dem aktuellen Formular entsprechen.","Bu yanıt form sürümleri kaydedilmeden önce gönderildiği için sorular güncel formdan alınmış olabilir."]].map(row => [row[0], row]));
 for (const row of [
+  ['السنة', 'Year', 'Año', 'Jahr', 'Yıl'],
+  ['الشهر', 'Month', 'Mes', 'Monat', 'Ay'],
+  ['اليوم', 'Day', 'Día', 'Tag', 'Gün'],
+  ['الساعة', 'Hour', 'Hora', 'Stunde', 'Saat'],
+  ['الدقيقة', 'Minute', 'Minuto', 'Minute', 'Dakika'],
   ['نسخ رابط مختصر', 'Copy short link', 'Copiar enlace corto', 'Kurzlink kopieren', 'Kısa bağlantıyı kopyala'],
   ['تم نسخ الرابط المختصر', 'Short link copied', 'Enlace corto copiado', 'Kurzlink kopiert', 'Kısa bağlantı kopyalandı'],
   ['صاحب النموذج مسؤول عن محتوى هذا الاستبيان.', 'The form owner is responsible for this survey’s content.', 'La persona propietaria es responsable del contenido de este formulario.', 'Die Person, der das Formular gehört, ist für den Inhalt verantwortlich.', 'Bu anketin içeriğinden form sahibi sorumludur.'],

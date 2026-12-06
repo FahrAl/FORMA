@@ -203,10 +203,34 @@ function showFormAvailability(closesAt) {
   updateDeadlineField();
 }
 
+function setBuilderSaveStatus(state) {
+  const status = $('#builderSaveStatus');
+  status.dataset.state = state;
+  const messages = {
+    saved: '✓ تم الحفظ',
+    unsaved: 'تعديلات غير محفوظة',
+    saving: 'جارٍ الحفظ…',
+    error: 'تعذّر الحفظ',
+  };
+  status.textContent = translate(messages[state]);
+}
+
+function markBuilderDirty() {
+  builderDirty = true;
+  setBuilderSaveStatus('unsaved');
+}
+
+async function closeBuilder() {
+  if (saving) return;
+  if (builderDirty && !(await saveForm())) return;
+  $('#builderDialog').close();
+}
+
 function openBuilder(id = null, title = null, template = null) {
   const savedForm = cloudForms.find(form => form.id === id);
   editing = id;
   builderDirty = false;
+  setBuilderSaveStatus(savedForm ? 'saved' : 'unsaved');
   questions = savedForm ? structuredClone(savedForm.questions ?? []) : templateQuestions(template);
   $('#formTitle').value = savedForm?.title || title || translate('نموذج بلا عنوان');
   $('#welcomeTitle').value = savedForm?.welcome ?? '';
@@ -289,7 +313,7 @@ $('#questions').addEventListener('click', event => {
     options.splice(index, 1);
     focusIndex = Math.min(index, options.length - 1);
   }
-  builderDirty = true;
+  markBuilderDirty();
   renderQuestions();
   document.getElementById(`choice-${question.id}-${focusIndex}`)?.focus();
 });
@@ -326,6 +350,12 @@ async function saveForm(publish = false) {
   const allowMultiple = $('#allowMultipleResponses').checked;
   if (!allowMultiple || existing?.allow_multiple_responses === false) record.allow_multiple_responses = allowMultiple;
   saving = true;
+  setBuilderSaveStatus('saving');
+  const editor = $('#builderDialog');
+  const controls = [...editor.querySelectorAll('.builder-head button, #formTitle')];
+  const body = $('.builder-body', editor);
+  body.inert = true;
+  controls.forEach(control => { control.disabled = true; });
   try {
     let { error } = await backend.from('forma_forms').upsert(record);
     if (isMissingClosingColumn(error)) {
@@ -346,6 +376,7 @@ async function saveForm(publish = false) {
     }
     editing = record.id;
     builderDirty = false;
+    setBuilderSaveStatus('saved');
     cloudForms = [
       { ...record, desc: record.description, responses: existing?.responses ?? 0 },
       ...cloudForms.filter(form => form.id !== record.id),
@@ -353,8 +384,14 @@ async function saveForm(publish = false) {
     renderDashboard($('#searchForms').value);
     toast(translate(publish ? 'تم نشر النموذج وأصبح جاهزاً للمشاركة' : 'تم حفظ النموذج'));
     return true;
+  } catch (error) {
+    reportDatabaseError(error);
+    return false;
   } finally {
     saving = false;
+    body.inert = false;
+    controls.forEach(control => { control.disabled = false; });
+    if ($('#builderSaveStatus').dataset.state === 'saving') setBuilderSaveStatus('error');
   }
 }
 
@@ -496,7 +533,7 @@ function fieldFor(question) {
   return `<input type="${type}" ${attributes}>`;
 }
 function escapeHtml(s=''){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close'))b.closest('dialog').close();if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.add){builderDirty=true;questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){builderDirty=true;questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.add){markBuilderDirty();questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
 
 const subscriptionPlans = [
   { name: 'بداية', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },
@@ -725,7 +762,7 @@ $('#authForm').addEventListener('submit', async event => {
   }
 });
 $('#builderDialog').addEventListener('input', event => {
-  builderDirty = true;
+  markBuilderDirty();
   const { qTitle, choiceQuestion, choiceIndex, qRequired } = event.target.dataset;
   const question = questions.find(item => String(item.id) === (qTitle ?? choiceQuestion ?? qRequired));
   if (!question) return;
@@ -844,7 +881,10 @@ async function submitPreview(event) {
 $('#livePreview').addEventListener('submit', submitPreview);
 $('#sharedFormContent').addEventListener('submit', submitPreview);
 $('#searchForms').addEventListener('input', event => renderDashboard(event.target.value));
-$('#builderDialog').addEventListener('close',()=>{if(builderDirty){saveForm();builderDirty=false}});
+$('#builderDialog').addEventListener('cancel', event => {
+  event.preventDefault();
+  closeBuilder();
+});
 const shareParams = new URL(location.href).searchParams;
 const sharedId = shareParams.get('form') ?? decodeFormId(shareParams.get('f'));
 if (shareParams.has('form') || shareParams.has('f')) {

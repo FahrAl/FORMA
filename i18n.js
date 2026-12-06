@@ -149,6 +149,9 @@ const translations = new Map([["المميزات","Features","Funciones","Funkti
 ["لا توجد إجابات في هذا الرد.","This response has no answers.","Este envío no contiene respuestas.","Diese Einsendung enthält keine Antworten.","Bu gönderimde yanıt yok."],
 ["هذا الرد سابق لحفظ نسخة الاستبيان، وقد تظهر الأسئلة بصيغتها الحالية.","This response predates form snapshots, so questions may reflect the current form.","Este envío es anterior al guardado de versiones, por lo que las preguntas pueden reflejar el formulario actual.","Diese Antwort wurde vor der Versionserfassung gesendet. Die Fragen können dem aktuellen Formular entsprechen.","Bu yanıt form sürümleri kaydedilmeden önce gönderildiği için sorular güncel formdan alınmış olabilir."]].map(row => [row[0], row]));
 for (const row of [
+  ['تعديلات غير محفوظة', 'Unsaved changes', 'Cambios sin guardar', 'Ungespeicherte Änderungen', 'Kaydedilmemiş değişiklikler'],
+  ['جارٍ الحفظ…', 'Saving…', 'Guardando…', 'Wird gespeichert…', 'Kaydediliyor…'],
+  ['تعذّر الحفظ', 'Could not save', 'No se pudo guardar', 'Speichern fehlgeschlagen', 'Kaydedilemedi'],
   ['السماح بأكثر من رد', 'Allow multiple responses', 'Permitir varias respuestas', 'Mehrere Antworten erlauben', 'Birden fazla yanıta izin ver'],
   ['فعّل تحديث حدود الردود في Supabase أولًا.', 'Apply the response-limit update in Supabase first.', 'Aplica primero la actualización del límite de respuestas en Supabase.', 'Installiere zuerst das Update für Antwortlimits in Supabase.', 'Önce Supabase yanıt sınırı güncellemesini uygulayın.'],
   ['سبق إرسال رد لهذا النموذج.', 'A response has already been sent for this form.', 'Ya se envió una respuesta para este formulario.', 'Für dieses Formular wurde bereits eine Antwort gesendet.', 'Bu form için zaten bir yanıt gönderildi.'],
@@ -221,7 +224,6 @@ function translate(text) {
 }
 
 document.documentElement.lang = locale;
-document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
 
 const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
   acceptNode(node) {

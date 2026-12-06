@@ -137,6 +137,10 @@ body:has(#appView:not(.hidden)) .sidebar {
 .builder-head { gap:.5rem; }
 .builder-head > input { min-width:0; }
 .builder-head .btn { white-space:nowrap; }
+#builderSaveStatus { display:inline-block; line-height:1.4; }
+#builderSaveStatus[data-state="unsaved"], #builderSaveStatus[data-state="saving"] { color:#625b77; }
+#builderSaveStatus[data-state="error"] { color:#a12040; font-weight:600; }
+@media(max-width:480px) { .builder-head > div { flex-wrap:wrap; } #builderSaveStatus { flex-basis:100%; } }
 @media(max-width:500px) {
   .builder-head .btn { padding:.45rem; font-size:.8rem; }
   .nav-actions .btn { padding:.55rem; font-size:.85rem; }

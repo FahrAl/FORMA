@@ -255,30 +255,117 @@ function fieldFor(question) {
   return `<input type="${type}" ${attributes}>`;
 }
 function escapeHtml(s=''){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close'))b.closest('dialog').close();if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template));else showAuth('signup')}if(b.dataset.add){builderDirty=true;questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){builderDirty=true;questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.tab==='forms')renderDashboard();if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')$('#dashboard').innerHTML=`<h2>${translate("القوالب")}</h2><div class="template-page">`+[translate('رضا العملاء'),translate('تسجيل فعالية'),translate('طلب توظيف'),translate('استبيان موظفين'),translate('طلب خدمة'),translate('اختبار معرفي')].map(x=>`<button class="form-card" data-template="${escapeHtml(x)}"><div class="form-cover"></div><h3>${escapeHtml(x)}</h3><p>${translate("استخدم هذا القالب وخصصه كما تريد")}</p></button>`).join('')+'</div>'}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close'))b.closest('dialog').close();if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template));else showAuth('signup')}if(b.dataset.add){builderDirty=true;questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){builderDirty=true;questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')$('#dashboard').innerHTML=`<h2>${translate("القوالب")}</h2><div class="template-page">`+[translate('رضا العملاء'),translate('تسجيل فعالية'),translate('طلب توظيف'),translate('استبيان موظفين'),translate('طلب خدمة'),translate('اختبار معرفي')].map(x=>`<button class="form-card" data-template="${escapeHtml(x)}"><div class="form-cover"></div><h3>${escapeHtml(x)}</h3><p>${translate("استخدم هذا القالب وخصصه كما تريد")}</p></button>`).join('')+'</div>'}});
+
+const subscriptionPlans = [
+  { name: 'بداية', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },
+  { name: 'نمو', price: 19, features: ['كل مزايا بداية', 'تصدير الردود إلى CSV', 'تخصيص ألوان النموذج وشعاره'] },
+  { name: 'فريق', price: 39, features: ['كل مزايا نمو', 'التعاون مع 3 أعضاء', 'توجيه المشارك حسب إجاباته'] },
+];
+
+function renderPlans(inSettings = false) {
+  const priceFormat = new Intl.NumberFormat(locale, {
+    style: 'currency', currency: 'SAR', maximumFractionDigits: 0,
+  });
+  return `<div class="plans-grid">${subscriptionPlans.map(plan => `
+    <article class="plan-card">
+      <h3>${translate(plan.name)}</h3>
+      <p class="plan-price"><strong>${priceFormat.format(plan.price)}</strong> <span>${translate('شهريًا')}</span></p>
+      <ul>${plan.features.map(feature => `<li>${translate(feature)}</li>`).join('')}</ul>
+      ${plan.price
+        ? `<p class="plan-status">${translate('مقترحة · غير متاحة للاشتراك حاليًا')}</p>`
+        : inSettings
+          ? `<p class="plan-status">${translate('خطتك الحالية')}</p>`
+          : `<button class="btn primary" data-action="signup">${translate('ابدأ مجاناً')}</button>`}
+    </article>`).join('')}</div>`;
+}
+
+$('#landingPlans').innerHTML = renderPlans();
+
+function showSettings() {
+  const profile = user();
+  if (!profile) return;
+
+  $('#dashboard').innerHTML = `
+    <h2>${translate('الإعدادات')}</h2>
+    <div class="settings-grid">
+      <section class="settings-card">
+        <h3>${translate('معلومات الحساب')}</h3>
+        <dl>
+          <dt>${translate('الاسم الكامل')}</dt>
+          <dd dir="auto">${escapeHtml(profile.name)}</dd>
+          <dt>${translate('البريد الإلكتروني')}</dt>
+          <dd><bdi>${escapeHtml(profile.email)}</bdi></dd>
+          <dt>${translate('حالة البريد الإلكتروني')}</dt>
+          <dd>${translate(account.email_confirmed_at ? 'تم التحقق' : 'بانتظار التحقق')}</dd>
+        </dl>
+      </section>
+      <section class="settings-card">
+        <h3>${translate('الاشتراك')}</h3>
+        <dl>
+          <dt>${translate('الخطة الحالية')}</dt>
+          <dd>${translate('بداية')}</dd>
+        </dl>
+        <p>${translate('الاشتراكات المدفوعة غير متاحة حاليًا.')}</p>
+      </section>
+    </div>
+    <section class="settings-plans">
+      <h3>${translate('خطط FORMA')}</h3>
+      ${renderPlans(true)}
+    </section>`;
+}
 
 async function showResponses() {
   const dashboard = $('#dashboard');
   dashboard.innerHTML = `<h2>${translate('الردود')}</h2><div class="response-list" aria-busy="true"></div>`;
   const list = $('.response-list', dashboard);
   const { data, error } = await backend.from('forma_responses')
-    .select('answers,submitted_at,forma_forms(title,questions)')
+    .select('*,forma_forms(title,welcome,description,questions)')
     .order('submitted_at', { ascending: false });
   if (list.isConnected) list.removeAttribute('aria-busy');
   if (error) return reportDatabaseError(error);
   list.innerHTML = data.length ? data.map(response => {
-    const form = response.forma_forms;
-    const answers = form.questions.flatMap(question => {
-      const value = response.answers[question.id];
-      if (value === undefined || value === '') return [];
-      const options = question.type === 'rating'
-        ? ['رائعة', 'جيدة', 'مقبولة', 'ضعيفة'].map(translate)
-        : question.options?.filter(Boolean) ?? defaultOptions;
-      const label = ['choice', 'rating'].includes(question.type) ? options[value] ?? value : value;
-      return `<dt>${escapeHtml(question.title)}</dt><dd>${escapeHtml(String(label))}</dd>`;
-    }).join('');
-    return `<article><h3>${escapeHtml(form.title)}</h3><time>${new Date(response.submitted_at).toLocaleString(locale)}</time><dl>${answers}</dl></article>`;
+    const form = response.form_snapshot ?? response.forma_forms;
+    const answers = response.answers ?? {};
+    const rows = (form?.questions ?? []).map(question => {
+      const answer = answers[question.id];
+      const label = responseAnswerLabel(question, answer);
+      return `<div class="response-answer">
+        <dt>${escapeHtml(question.title)}</dt>
+        <dd>${escapeHtml(label)}</dd>
+      </div>`;
+    });
+    const knownIds = new Set((form?.questions ?? []).map(question => String(question.id)));
+    for (const [id, answer] of Object.entries(answers)) {
+      if (knownIds.has(id) || answer === '' || answer == null) continue;
+      rows.push(`<div class="response-answer"><dt>${translate('سؤال لم يعد موجودًا')}</dt><dd>${escapeHtml(String(answer))}</dd></div>`);
+    }
+    return `<details class="response-details">
+      <summary>
+        <strong>${escapeHtml(form?.title ?? translate('نموذج بلا عنوان'))}</strong>
+        <time datetime="${escapeHtml(response.submitted_at)}">${new Date(response.submitted_at).toLocaleString(locale)}</time>
+      </summary>
+      <div class="response-body">
+        ${form?.welcome ? `<h3>${escapeHtml(form.welcome)}</h3>` : ''}
+        ${form?.description ? `<p>${escapeHtml(form.description)}</p>` : ''}
+        ${response.form_snapshot ? '' : `<p class="response-note">${translate('هذا الرد سابق لحفظ نسخة الاستبيان، وقد تظهر الأسئلة بصيغتها الحالية.')}</p>`}
+        ${rows.length ? `<dl>${rows.join('')}</dl>` : `<p>${translate('لا توجد إجابات في هذا الرد.')}</p>`}
+      </div>
+    </details>`;
   }).join('') : `<h3>${translate('لا توجد ردود جديدة بعد')}</h3>`;
+}
+
+function responseAnswerLabel(question, value) {
+  if (value == null || value === '') return translate('لم يُجب');
+  if (question.type === 'rating') {
+    const ratings = ['رائعة', 'جيدة', 'مقبولة', 'ضعيفة'];
+    return ratings[value] ? translate(ratings[value]) : String(value);
+  }
+  if (question.type === 'choice') {
+    const choices = question.options?.filter(Boolean);
+    return (choices?.length ? choices : defaultOptions)[value] ?? String(value);
+  }
+  return String(value);
 }
 $('#authForm').addEventListener('submit', async event => {
   event.preventDefault();

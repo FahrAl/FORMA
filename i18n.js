@@ -143,7 +143,39 @@ const translations = new Map([["المميزات","Features","Funciones","Funkti
 ["تعذر حذف النموذج.","Could not delete the form.","No se pudo eliminar el formulario.","Das Formular konnte nicht gelöscht werden.","Form silinemedi."],
 ["الاستبيان","Survey","Encuesta","Umfrage","Anket"],
 ["جارٍ تحميل الاستبيان…","Loading survey…","Cargando encuesta…","Umfrage wird geladen…","Anket yükleniyor…"],
-["شكرًا لك على المشاركة.","Thank you for taking part.","Gracias por participar.","Danke für deine Teilnahme.","Katıldığın için teşekkürler." ]].map(row => [row[0], row]));
+["شكرًا لك على المشاركة.","Thank you for taking part.","Gracias por participar.","Danke für deine Teilnahme.","Katıldığın için teşekkürler."],
+["لم يُجب","Unanswered","Sin respuesta","Unbeantwortet","Yanıtlanmadı"],
+["سؤال لم يعد موجودًا","Question no longer available","Pregunta que ya no está disponible","Frage nicht mehr verfügbar","Artık bulunmayan soru"],
+["لا توجد إجابات في هذا الرد.","This response has no answers.","Este envío no contiene respuestas.","Diese Einsendung enthält keine Antworten.","Bu gönderimde yanıt yok."],
+["هذا الرد سابق لحفظ نسخة الاستبيان، وقد تظهر الأسئلة بصيغتها الحالية.","This response predates form snapshots, so questions may reflect the current form.","Este envío es anterior al guardado de versiones, por lo que las preguntas pueden reflejar el formulario actual.","Diese Antwort wurde vor der Versionserfassung gesendet. Die Fragen können dem aktuellen Formular entsprechen.","Bu yanıt form sürümleri kaydedilmeden önce gönderildiği için sorular güncel formdan alınmış olabilir."]].map(row => [row[0], row]));
+for (const row of [
+  ['خطط FORMA', 'FORMA plans', 'Planes de FORMA', 'FORMA-Tarife', 'FORMA planları'],
+  ['بداية', 'Starter', 'Inicio', 'Start', 'Başlangıç'],
+  ['نمو', 'Growth', 'Crecimiento', 'Wachstum', 'Büyüme'],
+  ['فريق', 'Team', 'Equipo', 'Team', 'Ekip'],
+  ['شهريًا', 'per month', 'al mes', 'pro Monat', 'aylık'],
+  ['إنشاء النماذج ومشاركتها', 'Create and share forms', 'Crea y comparte formularios', 'Formulare erstellen und teilen', 'Form oluştur ve paylaş'],
+  ['أسئلة اختيارية وإلزامية', 'Optional and required questions', 'Preguntas opcionales y obligatorias', 'Optionale Fragen und Pflichtfragen', 'İsteğe bağlı ve zorunlu sorular'],
+  ['عرض الردود الفردية', 'View individual responses', 'Consulta respuestas individuales', 'Einzelne Antworten ansehen', 'Bireysel yanıtları görüntüle'],
+  ['كل مزايا بداية', 'Everything in Starter', 'Todo lo de Inicio', 'Alles aus Start', 'Tüm Başlangıç özellikleri'],
+  ['تصدير الردود إلى CSV', 'Export responses to CSV', 'Exporta respuestas a CSV', 'Antworten als CSV exportieren', 'Yanıtları CSV olarak dışa aktar'],
+  ['تخصيص ألوان النموذج وشعاره', 'Customize form colors and logo', 'Personaliza los colores y el logo', 'Formularfarben und Logo anpassen', 'Form renklerini ve logosunu özelleştir'],
+  ['كل مزايا نمو', 'Everything in Growth', 'Todo lo de Crecimiento', 'Alles aus Wachstum', 'Tüm Büyüme özellikleri'],
+  ['التعاون مع 3 أعضاء', 'Collaborate with 3 members', 'Colabora con 3 miembros', 'Mit 3 Mitgliedern zusammenarbeiten', '3 üyeyle iş birliği yap'],
+  ['توجيه المشارك حسب إجاباته', 'Branch based on answers', 'Adapta el recorrido según las respuestas', 'Ablauf abhängig von Antworten steuern', 'Yanıtlara göre yönlendir'],
+  ['مقترحة · غير متاحة للاشتراك حاليًا', 'Proposed · Not available yet', 'Propuesto · Aún no disponible', 'Geplant · Noch nicht verfügbar', 'Önerilen · Henüz kullanılamıyor'],
+  ['خطتك الحالية', 'Your current plan', 'Tu plan actual', 'Dein aktueller Tarif', 'Mevcut planın'],
+  ['الإعدادات', 'Settings', 'Ajustes', 'Einstellungen', 'Ayarlar'],
+  ['معلومات الحساب', 'Account details', 'Datos de la cuenta', 'Kontodaten', 'Hesap bilgileri'],
+  ['حالة البريد الإلكتروني', 'Email status', 'Estado del correo', 'E-Mail-Status', 'E-posta durumu'],
+  ['تم التحقق', 'Verified', 'Verificado', 'Bestätigt', 'Doğrulandı'],
+  ['بانتظار التحقق', 'Awaiting verification', 'Pendiente de verificación', 'Bestätigung ausstehend', 'Doğrulama bekleniyor'],
+  ['الاشتراك', 'Subscription', 'Suscripción', 'Abonnement', 'Abonelik'],
+  ['الخطة الحالية', 'Current plan', 'Plan actual', 'Aktueller Tarif', 'Mevcut plan'],
+  ['الخطة المجانية', 'Free plan', 'Plan gratuito', 'Kostenloser Tarif', 'Ücretsiz plan'],
+  ['الاشتراكات المدفوعة غير متاحة حاليًا.', 'Paid subscriptions are currently unavailable.', 'Las suscripciones de pago aún no están disponibles.', 'Kostenpflichtige Abonnements sind derzeit nicht verfügbar.', 'Ücretli abonelikler şu anda kullanılamıyor.'],
+]) translations.set(row[0], row);
+
 let savedLocale;
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';
@@ -175,10 +207,27 @@ for (const element of document.querySelectorAll('[placeholder], [aria-label]')) 
 }
 
 document.title = `FORMA | ${translate('نماذجي')}`;
-for (const select of document.querySelectorAll('.language-select')) {
-  select.value = locale;
-  select.addEventListener('change', () => {
-    localStorage.setItem('forma_locale', select.value);
-    location.reload();
-  });
-}
+const languagePicker = document.getElementById('languagePicker');
+const currentLanguage = document.getElementById('currentLanguage');
+const selectedLanguage = languagePicker.querySelector(`[data-locale="${locale}"]`);
+currentLanguage.replaceChildren(...Array.from(selectedLanguage.children, element => element.cloneNode(true)));
+currentLanguage.lang = locale;
+selectedLanguage.setAttribute('aria-current', 'true');
+languagePicker.addEventListener('click', event => {
+  const option = event.target.closest('[data-locale]');
+  if (!option) return;
+  languagePicker.open = false;
+  languagePicker.querySelector('summary').focus();
+  if (option.dataset.locale === locale) return;
+  localStorage.setItem('forma_locale', option.dataset.locale);
+  location.reload();
+});
+document.addEventListener('click', event => {
+  if (!languagePicker.contains(event.target)) languagePicker.open = false;
+});
+languagePicker.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !languagePicker.open) return;
+  event.preventDefault();
+  languagePicker.open = false;
+  languagePicker.querySelector('summary').focus();
+});

@@ -19,7 +19,7 @@
   <header class="nav wrap">
     <button class="brand" data-go="home" aria-label="FORMA الرئيسية"><span class="brand-mark">F</span><span>FORMA</span></button>
     <nav><button data-go="features">المميزات</button><button data-go="templates">القوالب</button><button data-go="pricing">الأسعار</button></nav>
-    <div class="nav-actions"><select class="language-select" aria-label="اللغة"><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option><option value="es" lang="es">Español</option><option value="de" lang="de">Deutsch</option><option value="tr" lang="tr">Türkçe</option></select><button class="btn ghost" data-action="login">تسجيل الدخول</button><button class="btn primary" data-action="signup">ابدأ مجاناً</button></div>
+    <div class="nav-actions"><button class="btn ghost" data-action="login">تسجيل الدخول</button><button class="btn primary" data-action="signup">ابدأ مجاناً</button></div>
   </header>
 
   <main id="homeView">
@@ -36,12 +36,15 @@
     </section>
     <section id="features" class="section wrap"><div class="section-head"><span>كل ما تحتاجه</span><h2>من فكرة إلى نتائج، في مكان واحد</h2><p>أدوات قوية بواجهة بسيطة تساعدك على بناء نماذج احترافية دون خبرة تقنية.</p></div><div class="feature-grid"><article><h3>منشئ ذكي وسريع</h3><p>أضف الأسئلة ورتبها وخصصها بسهولة. احفظ تلقائياً وعاين النتيجة فوراً.</p></article><article><h3>منطق وتخصيص</h3><p>وجّه المشارك حسب إجاباته واجعل كل تجربة شخصية وأكثر صلة.</p></article><article><h3>تحليلات واضحة</h3><p>راقب نسب الإكمال والردود وحوّل البيانات إلى رؤى قابلة للتنفيذ.</p></article></div></section>
     <section id="templates" class="section tinted"><div class="wrap"><div class="section-head"><span>قوالب جاهزة</span><h2>ابدأ من نقطة متقدمة</h2></div><div class="templates"><button data-template="رضا العملاء"><b>رضا العملاء</b><small>قياس التجربة والولاء</small></button><button data-template="تسجيل فعالية"><b>تسجيل فعالية</b><small>اجمع بيانات الحضور</small></button><button data-template="طلب توظيف"><b>طلب توظيف</b><small>استقبل المرشحين</small></button><button data-template="اختبار معرفي"><b>اختبار معرفي</b><small>أسئلة ونتائج فورية</small></button></div></div></section>
-    <section id="pricing" class="cta wrap"><div><span>جاهز لصناعة شيء رائع؟</span><h2>ابدأ مجاناً. طوّر خطتك عندما تكبر.</h2></div><button class="btn white large" data-action="signup">ابدأ الآن</button></section>
+    <section id="pricing" class="section wrap" aria-labelledby="pricingTitle">
+      <h2 id="pricingTitle">خطط FORMA</h2>
+      <div id="landingPlans"></div>
+    </section>
   </main>
 
   <main id="appView" class="app hidden">
-    <aside class="sidebar"><div class="brand"><span class="brand-mark">F</span><span>FORMA</span></div><button class="new-form" data-action="newForm">＋ نموذج جديد</button><div class="side-links"><button class="active" data-tab="forms">نماذجي</button><button data-tab="responses">الردود</button><button data-tab="templatesApp">القوالب</button></div><div class="user-card"><span id="avatar">م</span><div><b id="userName">مستخدم FORMA</b><small id="userEmail">user@forma.app</small></div><button data-action="logout" class="logout" >خروج</button></div></aside>
-    <section class="workspace"><header class="app-head"><div><h2>مرحباً، <span id="helloName">محمد</span></h2><p>لنصنع اليوم نموذجاً يستحق الإجابة.</p></div><select class="language-select" aria-label="اللغة"><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option><option value="es" lang="es">Español</option><option value="de" lang="de">Deutsch</option><option value="tr" lang="tr">Türkçe</option></select><div class="search"><input id="searchForms" placeholder="ابحث في نماذجك"></div></header><div id="dashboard"></div></section>
+    <aside class="sidebar"><div class="brand"><span class="brand-mark">F</span><span>FORMA</span></div><button class="new-form" data-action="newForm">＋ نموذج جديد</button><div class="side-links"><button class="active" data-tab="forms">نماذجي</button><button data-tab="responses">الردود</button><button data-tab="templatesApp">القوالب</button><button data-tab="settings">الإعدادات</button></div><div class="user-card"><span id="avatar">م</span><div><b id="userName">مستخدم FORMA</b><small id="userEmail">user@forma.app</small></div><button data-action="logout" class="logout" >خروج</button></div></aside>
+    <section class="workspace"><header class="app-head"><div><h2>مرحباً، <span id="helloName">محمد</span></h2><p>لنصنع اليوم نموذجاً يستحق الإجابة.</p></div><div class="search"><input id="searchForms" placeholder="ابحث في نماذجك"></div></header><div id="dashboard"></div></section>
   </main>
 
   <dialog id="authDialog"><button class="close" data-close aria-label="إغلاق">×</button><div class="auth-brand"><span class="brand-mark">F</span><b>FORMA</b></div><h2 id="authTitle">أنشئ حسابك</h2><p id="authDesc">وابدأ في إنشاء نماذج أفضل اليوم</p><form id="authForm"><label id="nameField">الاسم الكامل<input id="authName" autocomplete="name" placeholder="مثال: محمد أحمد"></label><label>البريد الإلكتروني<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>كلمة المرور<input id="authPassword" type="password" minlength="6" required autocomplete="current-password" placeholder="6 أحرف على الأقل"></label><button class="btn primary full" id="authSubmit">إنشاء حساب</button></form><p id="authStatus" role="status"></p><p class="auth-switch" id="authSwitch">لديك حساب؟ <button data-auth-mode="login">سجّل الدخول</button></p></dialog>
@@ -73,6 +76,16 @@
       <p role="status">جارٍ تحميل الاستبيان…</p>
     </div>
   </main>
+  <details class="language-picker" id="languagePicker">
+    <summary aria-label="اللغة"><span id="currentLanguage"></span></summary>
+    <div class="language-options">
+      <button type="button" data-locale="ar" lang="ar"><img src="https://flagcdn.com/w40/sa.png" alt="" width="20" height="14"><span>العربية</span></button>
+      <button type="button" data-locale="en" lang="en"><img src="https://flagcdn.com/w40/gb.png" alt="" width="20" height="14"><span>English</span></button>
+      <button type="button" data-locale="es" lang="es"><img src="https://flagcdn.com/w40/es.png" alt="" width="20" height="14"><span>Español</span></button>
+      <button type="button" data-locale="de" lang="de"><img src="https://flagcdn.com/w40/de.png" alt="" width="20" height="14"><span>Deutsch</span></button>
+      <button type="button" data-locale="tr" lang="tr"><img src="https://flagcdn.com/w40/tr.png" alt="" width="20" height="14"><span>Türkçe</span></button>
+    </div>
+  </details>
   <script src="i18n.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>

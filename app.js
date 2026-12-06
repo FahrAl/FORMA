@@ -3,7 +3,6 @@ let cloudForms = [];
 let saving = false;
 let builderDirty=false;
 let authMode='signup',editing=null,questions=[];
-const defaults=[{id:1,type:'rating',title:translate('كيف تقيّم تجربتك معنا؟')},{id:2,type:'long',title:translate('ما الذي يمكننا تحسينه؟')}];
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 const backend = window.supabase?.createClient(
   'https://dwrbapmtwlcjfwqqxkcz.supabase.co',
@@ -26,34 +25,64 @@ async function signOut() {
 
 function showAuthError(error) {
   console.error(error);
-  $('#authStatus').textContent = translate('تعذر تسجيل الدخول أو إنشاء الحساب.');
+  const status = $('#authStatus');
+  status.dataset.state = 'error';
+  status.textContent = translate('تعذر تسجيل الدخول أو إنشاء الحساب.');
 }
 function showAuth(mode='signup'){authMode=mode;const signup=mode==='signup';$('#authTitle').textContent=signup?translate('أنشئ حسابك'):translate('مرحباً بعودتك');$('#authDesc').textContent=signup?translate('وابدأ في إنشاء نماذج أفضل اليوم'):translate('سجّل الدخول للوصول إلى نماذجك');$('#nameField').style.display=signup?'block':'none';$('#authSubmit').textContent=signup?translate('إنشاء حساب'):translate('تسجيل الدخول');$('#authSwitch').innerHTML=signup?`${translate("لديك حساب؟")} <button data-auth-mode="login">${translate("سجّل الدخول")}</button>`:`${translate("ليس لديك حساب؟")} <button data-auth-mode="signup">${translate("أنشئ حساباً")}</button>`;$('#authDialog').showModal()}
 function enterApp(){const u=user();if(!u)return showAuth();$('#homeView').classList.add('hidden');$('.nav').classList.add('hidden');$('#appView').classList.remove('hidden');const first=(u.name||translate('مستخدم')).split(' ')[0];$('#userName').textContent=u.name||translate('مستخدم FORMA');$('#userEmail').textContent=u.email;$('#helloName').textContent=first;$('#avatar').textContent=first[0];renderDashboard()}
 function renderDashboard(filter=''){const forms=cloudForms.filter(f=>f.title.includes(filter));const responses=forms.reduce((n,f)=>n+(f.responses||0),0);$('#dashboard').innerHTML=`<div class="stats"><div class="stat"><small>${translate("إجمالي النماذج")}</small><strong>${forms.length}</strong></div><div class="stat"><small>${translate("الردود")}</small><strong>${responses}</strong></div><div class="stat"><small>${translate("معدل الإكمال")}</small><strong>${responses?'84%':'—'}</strong></div></div><div class="forms-head"><h3>${translate("نماذجي")}</h3><button class="btn primary" data-action="newForm">${translate("＋ نموذج جديد")}</button></div>${forms.length?`<div class="forms-grid">${forms.map(f=>`<article class="form-card"><div class="form-cover"></div><h3>${escapeHtml(f.title)}</h3><p>${f.published?translate('منشور'):translate('مسودة')} · ${f.questions.length} ${translate('سؤال')} · ${f.responses||0} ${translate('رد')}</p><div class="form-actions"><button data-edit="${f.id}">${translate("تعديل")}</button><button data-preview="${f.id}">${translate("معاينة")}</button><button data-copy="${f.id}">${translate("نسخ الرابط")}</button><button class="delete-form" data-delete-form="${f.id}">${translate("حذف")}</button></div></article>`).join('')}</div>`:`<div class="empty"><i></i><h3>${translate("أنشئ أول نموذج لك")}</h3><p>${translate("ابدأ من صفحة فارغة أو استخدم أحد القوالب الجاهزة.")}</p><button class="btn primary" data-action="newForm">${translate("إنشاء نموذج")}</button></div>`}`}
 
-$('#dashboard').addEventListener('click', async event => {
+const deleteDialog = $('#deleteFormDialog');
+const deleteConfirm = $('#deleteFormConfirm');
+let pendingDeletion = null;
+
+$('#dashboard').addEventListener('click', event => {
   const button = event.target.closest('button[data-delete-form]');
   if (!button) return;
+  pendingDeletion = cloudForms.find(form => form.id === button.dataset.deleteForm);
+  if (!pendingDeletion) return;
+  $('#deleteFormMessage').textContent = translate('هل تريد حذف «{title}» نهائيًا؟')
+    .replace('{title}', () => pendingDeletion.title);
+  $('#deleteFormError').textContent = '';
+  deleteDialog.showModal();
+});
 
-  const forms = cloudForms;
-  const form = forms.find(item => item.id === button.dataset.deleteForm);
-  if (!form || !window.confirm(translate('هل تريد حذف «{title}» نهائيًا؟').replace('{title}', () => form.title))) return;
+deleteDialog.addEventListener('cancel', event => {
+  if (deleteConfirm.disabled) event.preventDefault();
+});
 
-  const { error } = await backend.from('forma_forms').delete().eq('id', form.id);
-  if (error) return reportDatabaseError(error);
-  cloudForms = cloudForms.filter(item => item.id !== form.id);
-  renderDashboard($('#searchForms').value);
-  toast(translate('تم حذف النموذج'));
+$('#deleteFormPrompt').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!pendingDeletion || deleteConfirm.disabled) return;
+  const { id } = pendingDeletion;
+  const cancel = $('#deleteFormCancel');
+  deleteConfirm.disabled = cancel.disabled = true;
+  $('#deleteFormError').textContent = '';
+  try {
+    const { error } = await backend.from('forma_forms').delete().eq('id', id);
+    if (error) throw error;
+    cloudForms = cloudForms.filter(form => form.id !== id);
+    pendingDeletion = null;
+    deleteDialog.close();
+    renderDashboard($('#searchForms').value);
+    $('#dashboard [data-action="newForm"]').focus();
+    toast(translate('تم حذف النموذج'));
+  } catch (error) {
+    console.error(error);
+    $('#deleteFormError').textContent = translate('تعذر حذف النموذج.');
+  } finally {
+    deleteConfirm.disabled = cancel.disabled = false;
+  }
 });
 function openBuilder(id = null, title = null) {
   const savedForm = cloudForms.find(form => form.id === id);
   editing = id;
   builderDirty = false;
-  questions = structuredClone(savedForm?.questions ?? defaults);
+  questions = structuredClone(savedForm?.questions ?? []);
   $('#formTitle').value = savedForm?.title || title || translate('نموذج بلا عنوان');
-  $('#welcomeTitle').value = savedForm?.welcome || translate('مرحباً بك');
-  $('#welcomeDesc').value = savedForm?.desc || translate('يسعدنا أن نسمع رأيك. لن يستغرق هذا النموذج أكثر من دقيقتين.');
+  $('#welcomeTitle').value = savedForm?.welcome ?? '';
+  $('#welcomeDesc').value = savedForm?.desc ?? '';
   renderQuestions();
   $('#builderDialog').showModal();
 }
@@ -166,11 +195,18 @@ async function openSharedForm(id) {
     .select('id,title,welcome,description,questions')
     .eq('id', id).eq('published', true).maybeSingle();
   if (error || !data) {
-    $('#homeView').textContent = translate('هذا النموذج غير متاح.');
+    showSharedFormUnavailable();
     return;
   }
   sharedForm = { ...data, desc: data.description };
   preview();
+}
+
+function showSharedFormUnavailable() {
+  const message = document.createElement('p');
+  message.setAttribute('role', 'status');
+  message.textContent = translate('هذا النموذج غير متاح.');
+  $('#sharedFormContent').replaceChildren(message);
 }
 
 function preview(id = null) {
@@ -181,11 +217,12 @@ function preview(id = null) {
     desc: $('#welcomeDesc').value,
     questions,
   };
-  $('#livePreview').innerHTML = `
+  const container = sharedForm ? $('#sharedFormContent') : $('#livePreview');
+  container.innerHTML = `
     <form class="preview-live">
       <small>FORMA · ${escapeHtml(form.title)}</small>
-      <h1>${escapeHtml(form.welcome)}</h1>
-      <p>${escapeHtml(form.desc)}</p>
+      <h1>${escapeHtml(form.welcome || form.title)}</h1>
+      ${form.desc ? `<p>${escapeHtml(form.desc)}</p>` : ''}
       ${form.questions.map(question => {
         const title = escapeHtml(question.title);
         const required = question.required ? ` <span class="required-label">${translate('(إلزامي)')}</span>` : '';
@@ -197,7 +234,8 @@ function preview(id = null) {
       <button class="btn primary" type="submit">${translate(sharedForm ? 'إرسال الإجابات' : 'تجربة الإرسال')}</button>
       <p class="preview-status" role="status"></p>
     </form>`;
-  $('#previewDialog').showModal();
+  if (sharedForm) document.title = `${form.title} | FORMA`;
+  else $('#previewDialog').showModal();
 }
 
 function fieldFor(question) {
@@ -246,6 +284,8 @@ $('#authForm').addEventListener('submit', async event => {
   event.preventDefault();
   const status = $('#authStatus');
   const submit = $('#authSubmit');
+  if (submit.disabled) return;
+  delete status.dataset.state;
   status.textContent = '';
   if (!backend) return showAuthError(new Error('Supabase client unavailable'));
   const email = $('#authEmail').value.trim();
@@ -257,12 +297,16 @@ $('#authForm').addEventListener('submit', async event => {
       ? await backend.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: siteUrl } })
       : await backend.auth.signInWithPassword({ email, password });
     if (error) return showAuthError(error);
-    event.target.reset();
     if (!data.session) {
-      status.textContent = translate('افتح بريدك لتأكيد الحساب.');
+      status.dataset.state = 'success';
+      status.textContent = translate('تحقق من بريدك ({email}). افتح رابط التأكيد لإكمال إنشاء حسابك، ثم سجّل الدخول.')
+        .replace('{email}', () => email);
+      status.tabIndex = -1;
+      status.focus();
       return;
     }
     account = data.session.user;
+    event.target.reset();
     $('#authDialog').close();
     enterApp();
     await loadForms();
@@ -281,7 +325,7 @@ $('#builderDialog').addEventListener('input', event => {
   if (qOptions) question.options = event.target.value.split('\n').map(option => option.trim());
   if (qRequired) question.required = event.target.checked;
 });
-$('#livePreview').addEventListener('submit', async event => {
+async function submitPreview(event) {
   event.preventDefault();
   if (sharedForm) {
     const button = $('button[type="submit"]', event.target);
@@ -295,16 +339,32 @@ $('#livePreview').addEventListener('submit', async event => {
       button.disabled = false;
       return reportDatabaseError(error);
     }
-    $('.preview-status', event.target).textContent = translate('تم إرسال إجابتك.');
+    const confirmation = document.createElement('section');
+    confirmation.className = 'submission-confirmation';
+    const check = document.createElement('span');
+    check.className = 'submission-check';
+    check.setAttribute('aria-hidden', 'true');
+    check.textContent = '✓';
+    const title = document.createElement('h1');
+    title.textContent = translate('تم إرسال إجابتك.');
+    title.tabIndex = -1;
+    const thanks = document.createElement('p');
+    thanks.textContent = translate('شكرًا لك على المشاركة.');
+    confirmation.append(check, title, thanks);
+    $('#sharedFormContent').replaceChildren(confirmation);
+    title.focus();
     return;
   }
   $('.preview-status', event.target).textContent = translate('نجح التحقق من الإجابات في المعاينة.');
-});
+}
+$('#livePreview').addEventListener('submit', submitPreview);
+$('#sharedFormContent').addEventListener('submit', submitPreview);
 $('#searchForms').addEventListener('input', event => renderDashboard(event.target.value));
 $('#builderDialog').addEventListener('close',()=>{if(builderDirty){saveForm();builderDirty=false}});
 const sharedId = new URL(location.href).searchParams.get('form');
-if (sharedId) {
-  if (backend) openSharedForm(sharedId).catch(reportDatabaseError);
+if (sharedId !== null) {
+  if (backend && sharedId) openSharedForm(sharedId).catch(showSharedFormUnavailable);
+  else showSharedFormUnavailable();
 } else backend?.auth.getSession().then(async ({ data, error }) => {
   if (error) return showAuthError(error);
   account = data.session?.user ?? null;

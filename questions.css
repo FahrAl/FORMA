@@ -1,7 +1,31 @@
 .user-card .logout { color:#535166; font-size:.875rem; padding:.35rem; }
+#authStatus:empty { margin:0; }
+#authStatus[data-state]:not(:empty) { padding:.75rem; border-radius:9px; line-height:1.65; overflow-wrap:anywhere; }
+#authStatus[data-state="success"] { background:#e6f8ef; color:#145b3d; }
+#authStatus[data-state="error"] { background:#fff0f0; color:#a12040; }
 .form-actions { flex-wrap:wrap; }
 .form-actions .delete-form { color:#a12040; }
 .form-actions .delete-form:hover { background:#fff0f0; }
+#deleteFormMessage { overflow-wrap:anywhere; line-height:1.65; }
+#deleteFormError { color:#a12040; }
+#deleteFormError:empty { margin:0; }
+.btn.danger { background:#a12040; color:white; }
+.btn.danger:disabled { opacity:.65; cursor:wait; }
+.submission-confirmation { text-align:center; padding:clamp(1rem, 5vw, 3rem) 0; }
+.submission-check { display:grid; place-items:center; width:4rem; height:4rem; margin:0 auto 1.25rem; border-radius:50%; background:#e6f8ef; color:#145b3d; font-size:2rem; font-weight:700; }
+.submission-confirmation p { color:var(--muted); }
+.shared-form-view { display:none; }
+.shared-form-page :is(.nav,#homeView,#appView) { display:none!important; }
+.shared-form-page .shared-form-view {
+  display:block;
+  width:min(44rem, calc(100% - 2rem));
+  margin:clamp(1rem, 6vh, 4rem) auto;
+  padding:clamp(1.25rem, 5vw, 3rem);
+  background:white;
+  border:1px solid var(--line);
+  border-radius:20px;
+  overflow-wrap:anywhere;
+}
 .language-select { padding:.55rem; border:1px solid var(--line); border-radius:9px; background:white; color:var(--ink); font:inherit; }
 [dir="ltr"] :is(.form-card,.side-links button,.builder-body > aside button,.templates button,.form-preview) { text-align:start; }
 [dir="ltr"] :is(.delete-q,dialog .close) { left:auto; inset-inline-end:14px; }

@@ -131,12 +131,19 @@ const translations = new Map([["المميزات","Features","Funciones","Funkti
 ["اللغة","Language","Idioma","Sprache","Dil"],
 ["واجهة بخمس لغات","Interface in five languages","Interfaz en cinco idiomas","Oberfläche in fünf Sprachen","Beş dilde arayüz"],
 ["تعذر تسجيل الدخول أو إنشاء الحساب.","Could not sign in or create an account.","No se pudo iniciar sesión ni crear la cuenta.","Anmeldung oder Registrierung fehlgeschlagen.","Giriş yapılamadı veya hesap oluşturulamadı."],
-["افتح بريدك لتأكيد الحساب.","Check your email to confirm your account.","Revisa tu correo para confirmar tu cuenta.","Bestätige dein Konto über deine E-Mail.","Hesabını doğrulamak için e-postanı kontrol et."],
+["تحقق من بريدك ({email}). افتح رابط التأكيد لإكمال إنشاء حسابك، ثم سجّل الدخول.","Check your inbox ({email}). Open the confirmation link to finish creating your account, then sign in.","Revisa tu correo ({email}). Abre el enlace de confirmación para terminar de crear tu cuenta y luego inicia sesión.","Prüfe dein Postfach ({email}). Öffne den Bestätigungslink, um dein Konto fertig einzurichten, und melde dich dann an.","Gelen kutunu ({email}) kontrol et. Hesabını oluşturmayı tamamlamak için doğrulama bağlantısını aç, ardından giriş yap."],
 ["تعذر الاتصال بقاعدة البيانات.","Could not connect to the database.","No se pudo conectar a la base de datos.","Datenbankverbindung fehlgeschlagen.","Veritabanına bağlanılamadı."],
 ["انشر النموذج أولاً.","Publish the form first.","Publica el formulario primero.","Veröffentliche zuerst das Formular.","Önce formu yayımla."],
 ["هذا النموذج غير متاح.","This form is unavailable.","Este formulario no está disponible.","Dieses Formular ist nicht verfügbar.","Bu form kullanılamıyor."],
 ["إرسال الإجابات","Submit answers","Enviar respuestas","Antworten senden","Yanıtları gönder"],
-["تم إرسال إجابتك.","Your response was submitted.","Se envió tu respuesta.","Deine Antwort wurde gesendet.","Yanıtın gönderildi."]].map(row => [row[0], row]));
+["تم إرسال إجابتك.","Your response was submitted.","Se envió tu respuesta.","Deine Antwort wurde gesendet.","Yanıtın gönderildi."],
+["عنوان المقدمة (اختياري)","Intro heading (optional)","Título de introducción (opcional)","Einleitungstitel (optional)","Giriş başlığı (isteğe bağlı)"],
+["وصف النموذج (اختياري)","Form description (optional)","Descripción del formulario (opcional)","Formularbeschreibung (optional)","Form açıklaması (isteğe bağlı)"],
+["حذف النموذج","Delete form","Eliminar formulario","Formular löschen","Formu sil"],
+["تعذر حذف النموذج.","Could not delete the form.","No se pudo eliminar el formulario.","Das Formular konnte nicht gelöscht werden.","Form silinemedi."],
+["الاستبيان","Survey","Encuesta","Umfrage","Anket"],
+["جارٍ تحميل الاستبيان…","Loading survey…","Cargando encuesta…","Umfrage wird geladen…","Anket yükleniyor…"],
+["شكرًا لك على المشاركة.","Thank you for taking part.","Gracias por participar.","Danke für deine Teilnahme.","Katıldığın için teşekkürler." ]].map(row => [row[0], row]));
 let savedLocale;
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';

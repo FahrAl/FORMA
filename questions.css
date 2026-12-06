@@ -1,0 +1,14 @@
+.user-card .logout { color:#535166; font-size:.875rem; padding:.35rem; }
+.form-actions { flex-wrap:wrap; }
+.form-actions .delete-form { color:#a12040; }
+.form-actions .delete-form:hover { background:#fff0f0; }
+#newFormName { display:block; width:100%; border:1px solid var(--line); border-radius:9px; padding:12px; margin-top:7px; }
+.name-dialog-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
+.question .question-required { display:flex; align-items:center; gap:.5rem; min-height:2.75rem; }
+.question-required input, .preview-live .choice-list input { display:inline-block; inline-size:1.1rem; block-size:1.1rem; margin:0; padding:0; accent-color:var(--purple); }
+.preview-live fieldset { border:0; padding:0; min-inline-size:0; }
+.preview-live legend { font-weight:600; padding:0; margin-bottom:.5rem; }
+.preview-live .choice-list label { display:flex; align-items:center; gap:.6rem; }
+.required-label { color:#a12040; font-size:.875rem; }
+.preview-body .rating span { margin:0; font-size:.875rem; }
+@media(max-width:800px) { .builder-head .btn.soft[data-action="saveDraft"] { display:inline-block; } }

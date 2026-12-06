@@ -31,7 +31,7 @@ function showAuthError(error) {
 }
 function showAuth(mode='signup'){authMode=mode;const signup=mode==='signup';$('#authTitle').textContent=signup?translate('أنشئ حسابك'):translate('مرحباً بعودتك');$('#authDesc').textContent=signup?translate('وابدأ في إنشاء نماذج أفضل اليوم'):translate('سجّل الدخول للوصول إلى نماذجك');$('#nameField').style.display=signup?'block':'none';$('#authSubmit').textContent=signup?translate('إنشاء حساب'):translate('تسجيل الدخول');$('#authSwitch').innerHTML=signup?`${translate("لديك حساب؟")} <button data-auth-mode="login">${translate("سجّل الدخول")}</button>`:`${translate("ليس لديك حساب؟")} <button data-auth-mode="signup">${translate("أنشئ حساباً")}</button>`;$('#authDialog').showModal()}
 function enterApp(){const u=user();if(!u)return showAuth();$('#homeView').classList.add('hidden');$('.nav').classList.add('hidden');$('#appView').classList.remove('hidden');const first=(u.name||translate('مستخدم')).split(' ')[0];$('#userName').textContent=u.name||translate('مستخدم FORMA');$('#userEmail').textContent=u.email;$('#helloName').textContent=first;$('#avatar').textContent=first[0];renderDashboard()}
-function renderDashboard(filter=''){const forms=cloudForms.filter(f=>f.title.includes(filter));const responses=forms.reduce((n,f)=>n+(f.responses||0),0);$('#dashboard').innerHTML=`<div class="stats"><div class="stat"><small>${translate("إجمالي النماذج")}</small><strong>${forms.length}</strong></div><div class="stat"><small>${translate("الردود")}</small><strong>${responses}</strong></div><div class="stat"><small>${translate("معدل الإكمال")}</small><strong>${responses?'84%':'—'}</strong></div></div><div class="forms-head"><h3>${translate("نماذجي")}</h3><button class="btn primary" data-action="newForm">${translate("＋ نموذج جديد")}</button></div>${forms.length?`<div class="forms-grid">${forms.map(f=>`<article class="form-card"><div class="form-cover"></div><h3>${escapeHtml(f.title)}</h3><p>${f.published?translate('منشور'):translate('مسودة')} · ${f.questions.length} ${translate('سؤال')} · ${f.responses||0} ${translate('رد')}</p><div class="form-actions"><button data-edit="${f.id}">${translate("تعديل")}</button><button data-preview="${f.id}">${translate("معاينة")}</button><button data-copy="${f.id}">${translate("نسخ الرابط")}</button><button class="delete-form" data-delete-form="${f.id}">${translate("حذف")}</button></div></article>`).join('')}</div>`:`<div class="empty"><i></i><h3>${translate("أنشئ أول نموذج لك")}</h3><p>${translate("ابدأ من صفحة فارغة أو استخدم أحد القوالب الجاهزة.")}</p><button class="btn primary" data-action="newForm">${translate("إنشاء نموذج")}</button></div>`}`}
+function renderDashboard(filter=''){const forms=cloudForms.filter(f=>f.title.includes(filter));const responses=forms.reduce((n,f)=>n+(f.responses||0),0);$('#dashboard').innerHTML=`<div class="stats"><div class="stat"><small>${translate("إجمالي النماذج")}</small><strong>${forms.length}</strong></div><div class="stat"><small>${translate("الردود")}</small><strong>${responses}</strong></div><div class="stat"><small>${translate("معدل الإكمال")}</small><strong>${responses?'84%':'—'}</strong></div></div><div class="forms-head"><h3>${translate("نماذجي")}</h3><button class="btn primary" data-action="newForm">${translate("＋ نموذج جديد")}</button></div>${forms.length?`<div class="forms-grid">${forms.map(f=>`<article class="form-card"><div class="form-cover"></div><h3>${escapeHtml(f.title)}</h3><p>${f.published?translate('منشور'):translate('مسودة')} · ${f.questions.length} ${translate('سؤال')} · ${f.responses||0} ${translate('رد')}</p><div class="form-actions"><button data-edit="${f.id}">${translate("تعديل")}</button><button data-preview="${f.id}">${translate("معاينة")}</button><button data-copy="${f.id}">${translate("نسخ الرابط")}</button><button data-copy-short="${f.id}">${translate("نسخ رابط مختصر")}</button><button class="delete-form" data-delete-form="${f.id}">${translate("حذف")}</button></div></article>`).join('')}</div>`:`<div class="empty"><i></i><h3>${translate("أنشئ أول نموذج لك")}</h3><p>${translate("ابدأ من صفحة فارغة أو استخدم أحد القوالب الجاهزة.")}</p><button class="btn primary" data-action="newForm">${translate("إنشاء نموذج")}</button></div>`}`}
 
 const deleteDialog = $('#deleteFormDialog');
 const deleteConfirm = $('#deleteFormConfirm');
@@ -146,6 +146,27 @@ function showTemplates() {
   </div>`;
 }
 
+const availability = $('#formAvailability');
+const deadline = $('#formDeadline');
+for (const option of availability.options) option.textContent = translate(option.textContent);
+
+availability.addEventListener('change', updateDeadlineField);
+deadline.addEventListener('input', () => deadline.setCustomValidity(''));
+
+function updateDeadlineField() {
+  $('#formDeadlineField').hidden = availability.value !== 'scheduled';
+  deadline.setCustomValidity('');
+}
+
+function showFormAvailability(closesAt) {
+  const date = new Date(closesAt);
+  availability.value = !closesAt ? 'open' : date > new Date() ? 'scheduled' : 'closed';
+  deadline.value = availability.value === 'scheduled'
+    ? new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+    : '';
+  updateDeadlineField();
+}
+
 function openBuilder(id = null, title = null, template = null) {
   const savedForm = cloudForms.find(form => form.id === id);
   editing = id;
@@ -154,6 +175,7 @@ function openBuilder(id = null, title = null, template = null) {
   $('#formTitle').value = savedForm?.title || title || translate('نموذج بلا عنوان');
   $('#welcomeTitle').value = savedForm?.welcome ?? '';
   $('#welcomeDesc').value = savedForm?.desc ?? '';
+  showFormAvailability(savedForm?.closes_at);
   renderQuestions();
   $('#builderDialog').showModal();
 }
@@ -190,7 +212,7 @@ function renderQuestions() {
       <button class="delete-q" data-delete-q="${question.id}">${translate("حذف")}</button>
       <small>${translate('السؤال')} ${index + 1} · ${typeName(question.type)}</small>
       <input data-q-title="${question.id}" value="${escapeHtml(question.title)}" aria-label="${translate('نص السؤال')}">
-      ${question.type === 'choice' ? `<textarea aria-label="${translate('خيارات الإجابة، خيار واحد في كل سطر')}" data-q-options="${question.id}">${escapeHtml((question.options ?? defaultOptions).join('\n'))}</textarea>` : ''}
+      ${question.type === 'choice' ? renderChoiceOptions(question) : ''}
       <label class="question-required">
         <input type="checkbox" data-q-required="${question.id}" ${question.required ? 'checked' : ''}>
         ${translate('إجابة إلزامية')}
@@ -198,10 +220,60 @@ function renderQuestions() {
     </div>`).join('');
 }
 const defaultOptions = [translate('الخيار الأول'), translate('الخيار الثاني'), translate('الخيار الثالث')];
-function typeName(t){return({text:translate('إجابة قصيرة'),long:translate('إجابة طويلة'),choice:translate('اختيار متعدد'),rating:translate('تقييم'),email:translate('بريد إلكتروني'),date:translate('تاريخ')})[t]}
+
+function renderChoiceOptions(question) {
+  const options = question.options ?? defaultOptions;
+  return `<div class="option-editor">
+    ${options.map((option, index) => `
+      <div class="option-editor-row">
+        <span class="option-marker" aria-hidden="true"></span>
+        <input id="choice-${question.id}-${index}" data-choice-question="${question.id}" data-choice-index="${index}"
+          value="${escapeHtml(option)}" aria-label="${translate('الخيار رقم {number}').replace('{number}', index + 1)}">
+        <button type="button" class="btn soft option-remove" data-choice-remove="${question.id}" data-choice-index="${index}"
+          ${options.length === 1 ? 'disabled' : ''}>${translate('حذف الخيار')}</button>
+      </div>`).join('')}
+    <button type="button" class="btn soft option-add" data-choice-add="${question.id}">${translate('إضافة خيار')}</button>
+  </div>`;
+}
+
+$('#questions').addEventListener('click', event => {
+  const button = event.target.closest('[data-choice-add], [data-choice-remove]');
+  if (!button || button.disabled) return;
+  const { choiceAdd, choiceRemove, choiceIndex } = button.dataset;
+  const question = questions.find(item => String(item.id) === (choiceAdd ?? choiceRemove));
+  if (!question || question.type !== 'choice') return;
+  const options = question.options ??= [...defaultOptions];
+  let focusIndex = options.length;
+  if (choiceAdd) {
+    options.push('');
+  } else {
+    const index = Number(choiceIndex);
+    if (options.length <= 1 || !Number.isInteger(index) || index < 0 || index >= options.length) return;
+    options.splice(index, 1);
+    focusIndex = Math.min(index, options.length - 1);
+  }
+  builderDirty = true;
+  renderQuestions();
+  document.getElementById(`choice-${question.id}-${focusIndex}`)?.focus();
+});
+function typeName(t){return({text:translate('إجابة قصيرة'),long:translate('إجابة طويلة'),choice:translate('اختيار متعدد'),rating:translate('تقييم'),email:translate('بريد إلكتروني'),date:translate('تاريخ'),file:translate('رفع مرفق')})[t]}
 async function saveForm(publish = false) {
   if (saving || !account) return false;
   const existing = cloudForms.find(form => form.id === editing);
+  let closesAt = null;
+  if (availability.value === 'scheduled') {
+    const date = new Date(deadline.value);
+    if (!(date > new Date())) {
+      deadline.setCustomValidity(translate('اختر موعد إغلاق في المستقبل.'));
+      deadline.reportValidity();
+      return false;
+    }
+    closesAt = date.toISOString();
+  } else if (availability.value === 'closed') {
+    closesAt = existing?.closes_at && new Date(existing.closes_at) <= new Date()
+      ? existing.closes_at
+      : new Date().toISOString();
+  }
   const record = {
     id: editing ?? crypto.randomUUID(),
     title: $('#formTitle').value.trim() || translate('نموذج بلا عنوان'),
@@ -209,6 +281,7 @@ async function saveForm(publish = false) {
     description: $('#welcomeDesc').value,
     questions: structuredClone(questions),
     published: publish || existing?.published || false,
+    closes_at: closesAt,
     updated_at: new Date().toISOString(),
   };
   saving = true;
@@ -239,7 +312,7 @@ function reportDatabaseError(error) {
 
 async function loadForms() {
   const { data, error } = await backend.from('forma_forms')
-    .select('id,title,welcome,description,questions,published,forma_responses(count)')
+    .select('*,forma_responses(count)')
     .eq('owner_id', account.id).order('updated_at', { ascending: false });
   if (error) return reportDatabaseError(error);
   cloudForms = data.map(form => ({
@@ -250,24 +323,41 @@ async function loadForms() {
   renderDashboard();
 }
 
-async function copyFormLink(id) {
+function encodeFormId(id) {
+  const bytes = id.replaceAll('-', '').match(/../g).map(hex => parseInt(hex, 16));
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+function decodeFormId(code) {
+  if (!/^[A-Za-z0-9_-]{21}[AQgw]$/.test(code)) return null;
+  const bytes = atob(code.replaceAll('-', '+').replaceAll('_', '/') + '==');
+  const hex = Array.from(bytes, byte => byte.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+async function copyFormLink(id, short = false) {
   if (!cloudForms.find(form => form.id === id)?.published) {
     toast(translate('انشر النموذج أولاً.'));
     return;
   }
   const link = new URL(siteUrl);
-  link.searchParams.set('form', id);
+  link.searchParams.set(short ? 'f' : 'form', short ? encodeFormId(id) : id);
   await navigator.clipboard.writeText(link.href);
-  toast(translate('تم نسخ رابط النموذج'));
+  toast(translate(short ? 'تم نسخ الرابط المختصر' : 'تم نسخ رابط النموذج'));
 }
+
+$('#dashboard').addEventListener('click', event => {
+  const button = event.target.closest('[data-copy-short]');
+  if (button) copyFormLink(button.dataset.copyShort, true).catch(reportDatabaseError);
+});
 
 let sharedForm = null;
 
 async function openSharedForm(id) {
   const { data, error } = await backend.from('forma_forms')
-    .select('id,title,welcome,description,questions')
+    .select('id,title,welcome,description,questions,closes_at')
     .eq('id', id).eq('published', true).maybeSingle();
-  if (error || !data) {
+  if (error || !data || (data.closes_at && new Date(data.closes_at) <= new Date())) {
     showSharedFormUnavailable();
     return;
   }
@@ -294,7 +384,6 @@ function preview(id = null) {
   container.innerHTML = `
     <form class="preview-live ${sharedForm ? 'shared-survey' : ''}" aria-labelledby="surveyTitle">
       <header class="survey-heading">
-        <span class="survey-brand" dir="ltr">FORMA</span>
         <h1 id="surveyTitle" dir="auto">${escapeHtml(form.title)}</h1>
         ${form.welcome && form.welcome.trim() !== form.title.trim() ? `<h2 dir="auto">${escapeHtml(form.welcome)}</h2>` : ''}
         ${form.desc ? `<p dir="auto">${escapeHtml(form.desc)}</p>` : ''}
@@ -322,6 +411,7 @@ function fieldFor(question) {
   const required = question.required ? ' required' : '';
   const name = `answer-${question.id}`;
   const attributes = `id="${name}" name="${name}"${required}`;
+  if (question.type === 'file') return `<input type="file" ${attributes} accept=".pdf,.png,.jpg,.jpeg" aria-describedby="${name}-hint"><small id="${name}-hint" class="file-hint">${translate('PDF أو PNG أو JPG · الحد الإجمالي 2 ميغابايت')}</small>`;
   if (question.type === 'long') return `<textarea ${attributes} rows="4"></textarea>`;
   if (['choice', 'rating'].includes(question.type)) {
     const options = question.type === 'rating'
@@ -408,7 +498,39 @@ async function showResponses() {
     .order('submitted_at', { ascending: false });
   if (list.isConnected) list.removeAttribute('aria-busy');
   if (error) return reportDatabaseError(error);
-  list.innerHTML = data.length ? data.map(response => {
+  const groups = new Map();
+  for (const response of data) {
+    const group = groups.get(response.form_id) ?? {
+      title: response.forma_forms?.title ?? response.form_snapshot?.title ?? translate('نموذج بلا عنوان'),
+      responses: [],
+    };
+    group.responses.push(response);
+    groups.set(response.form_id, group);
+  }
+  if (!groups.size) {
+    list.innerHTML = `<h3>${translate('لا توجد ردود جديدة بعد')}</h3>`;
+    return;
+  }
+  list.innerHTML = `
+    <label class="response-filter">${translate('تصفية حسب النموذج')}
+      <select><option value="">${translate('كل النماذج')}</option>
+        ${[...groups].map(([id, group]) => `<option value="${escapeHtml(id)}">${escapeHtml(group.title)} · ${group.responses.length}</option>`).join('')}
+      </select>
+    </label>
+    ${[...groups].map(([id, group]) => `
+      <section class="response-group" data-response-group="${escapeHtml(id)}">
+        <h3><bdi>${escapeHtml(group.title)}</bdi> <span>${translate('الردود')} · ${group.responses.length}</span></h3>
+        ${group.responses.map((response, index) => renderResponse(response, group.responses.length - index)).join('')}
+      </section>`).join('')}`;
+  $('.response-filter select', list).addEventListener('change', event => {
+    const selected = event.target.value;
+    for (const section of list.querySelectorAll('[data-response-group]')) {
+      section.hidden = Boolean(selected && section.dataset.responseGroup !== selected);
+    }
+  });
+}
+
+function renderResponse(response, number) {
     const form = response.form_snapshot ?? response.forma_forms;
     const answers = response.answers ?? {};
     const rows = (form?.questions ?? []).map(question => {
@@ -416,17 +538,17 @@ async function showResponses() {
       const label = responseAnswerLabel(question, answer);
       return `<div class="response-answer">
         <dt>${escapeHtml(question.title)}</dt>
-        <dd>${escapeHtml(label)}</dd>
+        <dd>${responseAttachment(response.id, question.id, answer, label)}</dd>
       </div>`;
     });
     const knownIds = new Set((form?.questions ?? []).map(question => String(question.id)));
     for (const [id, answer] of Object.entries(answers)) {
       if (knownIds.has(id) || answer === '' || answer == null) continue;
-      rows.push(`<div class="response-answer"><dt>${translate('سؤال لم يعد موجودًا')}</dt><dd>${escapeHtml(String(answer))}</dd></div>`);
+      rows.push(`<div class="response-answer"><dt>${translate('سؤال لم يعد موجودًا')}</dt><dd>${responseAttachment(response.id, id, answer, String(answer))}</dd></div>`);
     }
     return `<details class="response-details">
       <summary>
-        <strong>${escapeHtml(form?.title ?? translate('نموذج بلا عنوان'))}</strong>
+        <strong>${translate('الرد رقم')} ${number}</strong>
         <time datetime="${escapeHtml(response.submitted_at)}">${new Date(response.submitted_at).toLocaleString(locale)}</time>
       </summary>
       <div class="response-body">
@@ -436,8 +558,37 @@ async function showResponses() {
         ${rows.length ? `<dl>${rows.join('')}</dl>` : `<p>${translate('لا توجد إجابات في هذا الرد.')}</p>`}
       </div>
     </details>`;
-  }).join('') : `<h3>${translate('لا توجد ردود جديدة بعد')}</h3>`;
 }
+
+function responseAttachment(responseId, questionId, value, label) {
+  if (typeof value?.attachment_name !== 'string') return escapeHtml(label);
+  return `<button type="button" class="btn soft attachment-download" data-attachment-response="${escapeHtml(responseId)}"
+    data-attachment-question="${escapeHtml(String(questionId))}">${translate('تنزيل المرفق')} · <bdi>${escapeHtml(value.attachment_name)}</bdi></button>`;
+}
+
+$('#dashboard').addEventListener('click', async event => {
+  const button = event.target.closest('[data-attachment-response]');
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  try {
+    const { data, error } = await backend.from('forma_response_attachments')
+      .select('file_name,file_base64')
+      .eq('response_id', button.dataset.attachmentResponse)
+      .eq('question_id', button.dataset.attachmentQuestion).single();
+    if (error) throw error;
+    const bytes = Uint8Array.from(atob(data.file_base64), char => char.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = data.file_name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    reportDatabaseError(error);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 function responseAnswerLabel(question, value) {
   if (value == null || value === '') return translate('لم يُجب');
@@ -504,26 +655,55 @@ $('#authForm').addEventListener('submit', async event => {
 });
 $('#builderDialog').addEventListener('input', event => {
   builderDirty = true;
-  const { qTitle, qOptions, qRequired } = event.target.dataset;
-  const question = questions.find(item => String(item.id) === (qTitle ?? qOptions ?? qRequired));
+  const { qTitle, choiceQuestion, choiceIndex, qRequired } = event.target.dataset;
+  const question = questions.find(item => String(item.id) === (qTitle ?? choiceQuestion ?? qRequired));
   if (!question) return;
   if (qTitle) question.title = event.target.value;
-  if (qOptions) question.options = event.target.value.split('\n').map(option => option.trim());
+  if (choiceQuestion) {
+    const options = question.options ??= [...defaultOptions];
+    options[Number(choiceIndex)] = event.target.value;
+  }
   if (qRequired) question.required = event.target.checked;
 });
+function readAttachment(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, type: file.type, base64: reader.result.split(',')[1] });
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
 async function submitPreview(event) {
   event.preventDefault();
   if (sharedForm) {
     const button = $('button[type="submit"]', event.target);
     if (button.disabled) return;
     button.disabled = true;
-    const answers = Object.fromEntries([...new FormData(event.target)].map(([name, value]) => [name.slice(7), value]));
-    const { error } = await backend.rpc('forma_submit_response', {
-      form_uuid: sharedForm.id, submitted_answers: answers,
-    });
-    if (error) {
+    const status = $('.preview-status', event.target);
+    status.textContent = '';
+    const fields = [...new FormData(event.target)].map(([name, value]) => [name.slice(7), value]);
+    const files = fields.filter(([, value]) => value instanceof File && value.name);
+    const allowed = ['application/pdf', 'image/png', 'image/jpeg'];
+    if (files.some(([, file]) => !allowed.includes(file.type) || !file.size || [...file.name].length > 180)
+        || files.reduce((total, [, file]) => total + file.size, 0) > 2097152) {
       button.disabled = false;
-      return reportDatabaseError(error);
+      status.textContent = translate('تحقق من نوع المرفقات وحجمها قبل الإرسال.');
+      return;
+    }
+    try {
+      const payload = { form_uuid: sharedForm.id, submitted_answers: Object.fromEntries(fields.filter(([, v]) => typeof v === 'string')) };
+      const hasFileQuestion = sharedForm.questions.some(question => question.type === 'file');
+      if (hasFileQuestion) {
+        payload.submitted_files = Object.fromEntries(await Promise.all(files.map(async ([id, file]) => [id, await readAttachment(file)])));
+      }
+      const { error } = await backend.rpc(hasFileQuestion ? 'forma_submit_with_attachments' : 'forma_submit_response', payload);
+      if (error) throw error;
+    } catch (error) {
+      console.error(error);
+      button.disabled = false;
+      status.textContent = translate('تعذر إرسال الإجابات. حاول مرة أخرى.');
+      return;
     }
     const confirmation = document.createElement('section');
     confirmation.className = 'submission-confirmation';
@@ -547,8 +727,9 @@ $('#livePreview').addEventListener('submit', submitPreview);
 $('#sharedFormContent').addEventListener('submit', submitPreview);
 $('#searchForms').addEventListener('input', event => renderDashboard(event.target.value));
 $('#builderDialog').addEventListener('close',()=>{if(builderDirty){saveForm();builderDirty=false}});
-const sharedId = new URL(location.href).searchParams.get('form');
-if (sharedId !== null) {
+const shareParams = new URL(location.href).searchParams;
+const sharedId = shareParams.get('form') ?? decodeFormId(shareParams.get('f'));
+if (shareParams.has('form') || shareParams.has('f')) {
   if (backend && sharedId) openSharedForm(sharedId).catch(showSharedFormUnavailable);
   else showSharedFormUnavailable();
 } else backend?.auth.getSession().then(async ({ data, error }) => {

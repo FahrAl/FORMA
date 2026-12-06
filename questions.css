@@ -152,6 +152,16 @@ body:has(#appView:not(.hidden)) .sidebar {
 .preview-body .rating span { margin:0; font-size:.875rem; }
 @media(max-width:800px) { .builder-head .btn.soft[data-action="saveDraft"] { display:inline-block; } }
 .file-hint { display:block; margin-block-start:.45rem; color:var(--muted); }
+#authForm input { font-size:max(16px, 1rem); }
+.response-policy { display:flex; gap:.5rem; align-items:center; margin-top:.75rem; }
+.response-policy input { display:inline-block; inline-size:1.1rem; margin:0; accent-color:var(--purple); }
+#submissionProgress { max-inline-size:18rem; text-align:center; }
+#submissionProgress::backdrop { backdrop-filter:blur(5px); background:#24203570; animation:submission-fade .2s ease-out; }
+.submission-spinner { display:block; width:2rem; height:2rem; margin-inline:auto; border:3px solid #e4dfff; border-top-color:var(--purple); border-radius:50%; animation:submission-spin .75s linear infinite; }
+.shared-survey .preview-status:not(:empty) { color:#a12040; }
+@keyframes submission-spin { to { transform:rotate(360deg); } }
+@keyframes submission-fade { from { opacity:0; } to { opacity:1; } }
+@media(prefers-reduced-motion:reduce) { #submissionProgress::backdrop, .submission-spinner { animation:none; } }
 .option-editor { display:grid; gap:.55rem; margin-block:.75rem; }
 .option-editor-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.55rem; align-items:center; }
 .option-editor-row input { min-inline-size:0; margin:0; }

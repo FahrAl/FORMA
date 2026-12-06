@@ -212,6 +212,7 @@ function openBuilder(id = null, title = null, template = null) {
   $('#welcomeTitle').value = savedForm?.welcome ?? '';
   $('#welcomeDesc').value = savedForm?.desc ?? '';
   showFormAvailability(savedForm?.closes_at);
+  $('#allowMultipleResponses').checked = savedForm?.allow_multiple_responses !== false;
   renderQuestions();
   $('#builderDialog').showModal();
 }
@@ -322,6 +323,8 @@ async function saveForm(publish = false) {
     closes_at: closesAt,
     updated_at: new Date().toISOString(),
   };
+  const allowMultiple = $('#allowMultipleResponses').checked;
+  if (!allowMultiple || existing?.allow_multiple_responses === false) record.allow_multiple_responses = allowMultiple;
   saving = true;
   try {
     let { error } = await backend.from('forma_forms').upsert(record);
@@ -334,6 +337,10 @@ async function saveForm(publish = false) {
       ({ error } = await backend.from('forma_forms').upsert(record));
     }
     if (error) {
+      if (isMissingFormColumn(error, 'allow_multiple_responses')) {
+        toast(translate('فعّل تحديث حدود الردود في Supabase أولًا.'));
+        return false;
+      }
       reportDatabaseError(error);
       return false;
     }
@@ -352,7 +359,11 @@ async function saveForm(publish = false) {
 }
 
 function isMissingClosingColumn(error) {
-  return ['42703', 'PGRST204'].includes(error?.code) && /\bcloses_at\b/.test(error.message ?? '');
+  return isMissingFormColumn(error, 'closes_at');
+}
+
+function isMissingFormColumn(error, column) {
+  return ['42703', 'PGRST204'].includes(error?.code) && (error.message ?? '').includes(column);
 }
 
 function reportDatabaseError(error) {
@@ -407,13 +418,21 @@ async function openSharedForm(id) {
   const fields = 'id,title,welcome,description,questions';
   const read = columns => backend.from('forma_forms').select(columns)
     .eq('id', id).eq('published', true).maybeSingle();
-  let { data, error } = await read(`${fields},closes_at`);
-  if (isMissingClosingColumn(error)) ({ data, error } = await read(fields));
+  let { data, error } = await read(`${fields},closes_at,allow_multiple_responses`);
+  if (isMissingFormColumn(error, 'allow_multiple_responses')) ({ data, error } = await read(`${fields},closes_at`));
+  if (isMissingClosingColumn(error)) {
+    ({ data, error } = await read(`${fields},allow_multiple_responses`));
+    if (isMissingFormColumn(error, 'allow_multiple_responses')) ({ data, error } = await read(fields));
+  }
   if (error || !data || (data.closes_at && new Date(data.closes_at) <= new Date())) {
     showSharedFormUnavailable();
     return;
   }
   sharedForm = { ...data, desc: data.description };
+  if (sharedForm.allow_multiple_responses === false && readBrowserReceipt(sharedForm.id)) {
+    showSubmissionConfirmation(true);
+    return;
+  }
   preview();
 }
 
@@ -726,6 +745,52 @@ function readAttachment(file) {
   });
 }
 
+const submissionProgress = $('#submissionProgress');
+submissionProgress.addEventListener('cancel', event => event.preventDefault());
+
+function readBrowserReceipt(id) {
+  try { return localStorage.getItem(`forma_reply:${id}`) === 'sent'; }
+  catch { return false; }
+}
+
+function browserResponseToken(id) {
+  const key = `forma_reply_token:${id}`;
+  const previous = localStorage.getItem(key);
+  if (previous) return previous;
+  const token = crypto.randomUUID();
+  localStorage.setItem(key, token);
+  return token;
+}
+
+function rememberResponse(id) {
+  try { localStorage.setItem(`forma_reply:${id}`, 'sent'); } catch {}
+}
+
+function showSubmissionConfirmation(alreadySent = false) {
+  const confirmation = document.createElement('section');
+  confirmation.className = 'submission-confirmation';
+  const check = document.createElement('span');
+  check.className = 'submission-check';
+  check.setAttribute('aria-hidden', 'true');
+  check.textContent = '✓';
+  const title = document.createElement('h1');
+  title.textContent = translate(alreadySent ? 'سبق إرسال رد لهذا النموذج.' : 'تم إرسال إجابتك.');
+  title.tabIndex = -1;
+  const thanks = document.createElement('p');
+  thanks.textContent = translate('شكرًا لك على المشاركة.');
+  confirmation.append(check, title, thanks);
+  $('#sharedFormContent').replaceChildren(confirmation);
+  title.focus();
+}
+
+function submissionErrorMessage(error, hasFileQuestion, singleResponse) {
+  if (error?.code === 'PGRST202' && hasFileQuestion) return 'رفع المرفقات غير متاح لهذا النموذج حاليًا.';
+  if (error?.code === 'PGRST202' && singleResponse) return 'إعداد الرد الواحد غير متاح لهذا النموذج حاليًا.';
+  if (error?.message === 'Form is not accepting responses') return 'هذا النموذج مغلق ولا يستقبل ردودًا.';
+  if (error?.message === 'Required answer is missing') return 'أكمل جميع الأسئلة الإلزامية قبل الإرسال.';
+  return 'تعذر إرسال الإجابات. حاول مرة أخرى.';
+}
+
 async function submitPreview(event) {
   event.preventDefault();
   if (sharedForm) {
@@ -743,34 +808,35 @@ async function submitPreview(event) {
       status.textContent = translate('تحقق من نوع المرفقات وحجمها قبل الإرسال.');
       return;
     }
+    const hasFileQuestion = sharedForm.questions.some(question => question.type === 'file');
+    const singleResponse = sharedForm.allow_multiple_responses === false;
+    submissionProgress.showModal();
+    let repeated = false;
     try {
       const payload = { form_uuid: sharedForm.id, submitted_answers: Object.fromEntries(fields.filter(([, v]) => typeof v === 'string')) };
-      const hasFileQuestion = sharedForm.questions.some(question => question.type === 'file');
       if (hasFileQuestion) {
         payload.submitted_files = Object.fromEntries(await Promise.all(files.map(async ([id, file]) => [id, await readAttachment(file)])));
       }
-      const { error } = await backend.rpc(hasFileQuestion ? 'forma_submit_with_attachments' : 'forma_submit_response', payload);
-      if (error) throw error;
+      let method = hasFileQuestion ? 'forma_submit_with_attachments' : 'forma_submit_response';
+      if (singleResponse) {
+        method = 'forma_submit_from_browser';
+        payload.submitted_files ??= null;
+        payload.browser_token = browserResponseToken(sharedForm.id);
+      }
+      const { error } = await backend.rpc(method, payload);
+      repeated = singleResponse && error?.code === '23505'
+        && (error.message ?? '').includes('forma_single_response_per_browser');
+      if (error && !repeated) throw error;
     } catch (error) {
       console.error(error);
       button.disabled = false;
-      status.textContent = translate('تعذر إرسال الإجابات. حاول مرة أخرى.');
+      status.textContent = translate(submissionErrorMessage(error, hasFileQuestion, singleResponse));
       return;
+    } finally {
+      submissionProgress.close();
     }
-    const confirmation = document.createElement('section');
-    confirmation.className = 'submission-confirmation';
-    const check = document.createElement('span');
-    check.className = 'submission-check';
-    check.setAttribute('aria-hidden', 'true');
-    check.textContent = '✓';
-    const title = document.createElement('h1');
-    title.textContent = translate('تم إرسال إجابتك.');
-    title.tabIndex = -1;
-    const thanks = document.createElement('p');
-    thanks.textContent = translate('شكرًا لك على المشاركة.');
-    confirmation.append(check, title, thanks);
-    $('#sharedFormContent').replaceChildren(confirmation);
-    title.focus();
+    if (singleResponse) rememberResponse(sharedForm.id);
+    showSubmissionConfirmation(repeated);
     return;
   }
   $('.preview-status', event.target).textContent = translate('نجح التحقق من الإجابات في المعاينة.');

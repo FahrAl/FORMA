@@ -324,7 +324,15 @@ async function saveForm(publish = false) {
   };
   saving = true;
   try {
-    const { error } = await backend.from('forma_forms').upsert(record);
+    let { error } = await backend.from('forma_forms').upsert(record);
+    if (isMissingClosingColumn(error)) {
+      if (closesAt !== null) {
+        toast(translate('فعّل تحديث مواعيد الإغلاق في Supabase، أو اختر مفتوح دائمًا.'));
+        return false;
+      }
+      delete record.closes_at;
+      ({ error } = await backend.from('forma_forms').upsert(record));
+    }
     if (error) {
       reportDatabaseError(error);
       return false;
@@ -341,6 +349,10 @@ async function saveForm(publish = false) {
   } finally {
     saving = false;
   }
+}
+
+function isMissingClosingColumn(error) {
+  return ['42703', 'PGRST204'].includes(error?.code) && /\bcloses_at\b/.test(error.message ?? '');
 }
 
 function reportDatabaseError(error) {
@@ -392,9 +404,11 @@ $('#dashboard').addEventListener('click', event => {
 let sharedForm = null;
 
 async function openSharedForm(id) {
-  const { data, error } = await backend.from('forma_forms')
-    .select('id,title,welcome,description,questions,closes_at')
+  const fields = 'id,title,welcome,description,questions';
+  const read = columns => backend.from('forma_forms').select(columns)
     .eq('id', id).eq('published', true).maybeSingle();
+  let { data, error } = await read(`${fields},closes_at`);
+  if (isMissingClosingColumn(error)) ({ data, error } = await read(fields));
   if (error || !data || (data.closes_at && new Date(data.closes_at) <= new Date())) {
     showSharedFormUnavailable();
     return;

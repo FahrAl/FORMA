@@ -75,11 +75,82 @@ $('#deleteFormPrompt').addEventListener('submit', async event => {
     deleteConfirm.disabled = cancel.disabled = false;
   }
 });
-function openBuilder(id = null, title = null) {
+const formTemplates = {
+  "رضا العملاء": [
+    ["rating",true,["كيف تقيّم تجربتك معنا؟","How would you rate your experience?","¿Cómo calificas tu experiencia?","Wie bewertest du deine Erfahrung?","Deneyimini nasıl değerlendirirsin?"]],
+    ["choice",true,["هل ستوصي بخدمتنا؟","Would you recommend our service?","¿Recomendarías nuestro servicio?","Würdest du unseren Service empfehlen?","Hizmetimizi önerir misin?"],"yes"],
+    ["long",false,["ما الذي يمكننا تحسينه؟","What could we improve?","¿Qué podríamos mejorar?","Was können wir verbessern?","Neyi iyileştirebiliriz?"]],
+  ],
+  "تسجيل فعالية": [
+    ["text",true,"الاسم الكامل"],
+    ["email",true,"البريد الإلكتروني"],
+    ["choice",true,["كيف ستحضر الفعالية؟","How will you attend?","¿Cómo asistirás?","Wie nimmst du teil?","Nasıl katılacaksın?"],"attendance"],
+    ["long",false,["هل لديك احتياجات تتعلق بإتاحة الوصول؟","Do you have any accessibility needs?","¿Tienes alguna necesidad de accesibilidad?","Hast du Anforderungen an die Barrierefreiheit?","Erişilebilirlik ihtiyacın var mı?"]],
+  ],
+  "طلب توظيف": [
+    ["text",true,"الاسم الكامل"],
+    ["email",true,"البريد الإلكتروني"],
+    ["text",true,["ما الوظيفة التي تتقدم لها؟","Which role are you applying for?","¿A qué puesto te postulas?","Für welche Stelle bewirbst du dich?","Hangi pozisyona başvuruyorsun?"]],
+    ["long",true,["لخّص خبرتك ذات الصلة بالوظيفة.","Summarize your relevant experience.","Resume tu experiencia relevante.","Fasse deine relevante Erfahrung zusammen.","İlgili deneyimini özetle."]],
+    ["text",false,["رابط السيرة الذاتية أو ملف الأعمال","Link to your résumé or portfolio","Enlace a tu CV o portafolio","Link zu Lebenslauf oder Portfolio","Özgeçmiş veya portföy bağlantısı"]],
+  ],
+  "استبيان موظفين": [
+    ["rating",true,["كيف تقيّم بيئة العمل؟","How would you rate your work environment?","¿Cómo calificas tu entorno de trabajo?","Wie bewertest du dein Arbeitsumfeld?","Çalışma ortamını nasıl değerlendirirsin?"]],
+    ["choice",true,["هل تتوفر لك الموارد اللازمة لعملك؟","Do you have the resources you need?","¿Tienes los recursos que necesitas?","Hast du die nötigen Arbeitsmittel?","İhtiyacın olan kaynaklara sahip misin?"],"yes"],
+    ["long",false,"ما الذي يمكننا تحسينه؟"],
+  ],
+  "طلب خدمة": [
+    ["text",true,"الاسم الكامل"],
+    ["email",true,"البريد الإلكتروني"],
+    ["text",true,["ما الخدمة التي تحتاجها؟","What service do you need?","¿Qué servicio necesitas?","Welche Leistung benötigst du?","Hangi hizmete ihtiyacın var?"]],
+    ["long",true,["اذكر تفاصيل الطلب.","Describe your request.","Describe tu solicitud.","Beschreibe deine Anfrage.","Talebini açıkla."]],
+    ["date",false,["ما التاريخ المفضل لتنفيذ الخدمة؟","What date works best for you?","¿Qué fecha te viene mejor?","Welches Datum passt dir am besten?","Hangi tarih senin için uygun?"]],
+  ],
+  "اختبار معرفي": [
+    ["choice",true,["أي كوكب يُعرف بالكوكب الأحمر؟","Which planet is known as the Red Planet?","¿Qué planeta se conoce como el planeta rojo?","Welcher Planet ist als Roter Planet bekannt?","Hangi gezegen Kızıl Gezegen olarak bilinir?"],["المريخ|Mars|Marte|Mars|Mars","الزهرة|Venus|Venus|Venus|Venüs","عطارد|Mercury|Mercurio|Merkur|Merkür"]],
+    ["choice",true,["كم ضلعًا للمثلث؟","How many sides does a triangle have?","¿Cuántos lados tiene un triángulo?","Wie viele Seiten hat ein Dreieck?","Bir üçgenin kaç kenarı vardır?"],["2","3","4"]],
+    ["choice",true,["ما أكبر محيط على الأرض؟","What is the largest ocean on Earth?","¿Cuál es el océano más grande de la Tierra?","Was ist der größte Ozean der Erde?","Dünya’nın en büyük okyanusu hangisidir?"],["الأطلسي|Atlantic|Atlántico|Atlantik|Atlas","الهادئ|Pacific|Pacífico|Pazifik|Pasifik","الهندي|Indian|Índico|Indischer Ozean|Hint"]],
+  ],
+};
+
+const templateOptions = {
+  yes: ['نعم|Yes|Sí|Ja|Evet', 'إلى حد ما|Somewhat|En parte|Teilweise|Kısmen', 'لا|No|No|Nein|Hayır'],
+  attendance: ['حضوريًا|In person|Presencial|Vor Ort|Yüz yüze', 'عن بُعد|Online|En línea|Online|Çevrimiçi'],
+};
+let selectedTemplate = null;
+
+function templateQuestions(key) {
+  if (!Object.hasOwn(formTemplates, key)) return [];
+  const languageIndex = localeNames.indexOf(locale);
+  return formTemplates[key].map(([type, required, title, options], index) => ({
+    id: index + 1,
+    type,
+    required,
+    title: Array.isArray(title) ? title[languageIndex] : translate(title),
+    ...(options ? {
+      options: (Array.isArray(options) ? options : templateOptions[options]).map(option => {
+        const labels = option.split('|');
+        return labels[languageIndex] ?? labels[0];
+      }),
+    } : {}),
+  }));
+}
+
+function showTemplates() {
+  $('#dashboard').innerHTML = `<h2>${translate('القوالب')}</h2><div class="template-page">
+    ${Object.keys(formTemplates).map(key => `
+      <button class="form-card" data-template="${escapeHtml(key)}">
+        <h3>${translate(key)}</h3>
+        <p>${translate('استخدم هذا القالب وخصصه كما تريد')}</p>
+      </button>`).join('')}
+  </div>`;
+}
+
+function openBuilder(id = null, title = null, template = null) {
   const savedForm = cloudForms.find(form => form.id === id);
   editing = id;
   builderDirty = false;
-  questions = structuredClone(savedForm?.questions ?? []);
+  questions = savedForm ? structuredClone(savedForm.questions ?? []) : templateQuestions(template);
   $('#formTitle').value = savedForm?.title || title || translate('نموذج بلا عنوان');
   $('#welcomeTitle').value = savedForm?.welcome ?? '';
   $('#welcomeDesc').value = savedForm?.desc ?? '';
@@ -87,7 +158,8 @@ function openBuilder(id = null, title = null) {
   $('#builderDialog').showModal();
 }
 
-function requestFormName(suggestedTitle = '') {
+function requestFormName(suggestedTitle = '', template = null) {
+  selectedTemplate = template;
   const input = $('#newFormName');
   input.value = suggestedTitle;
   input.setCustomValidity('');
@@ -109,7 +181,8 @@ $('#newFormNameForm').addEventListener('submit', event => {
     return;
   }
   $('#newFormDialog').close();
-  openBuilder(null, title);
+  openBuilder(null, title, selectedTemplate);
+  selectedTemplate = null;
 });
 function renderQuestions() {
   $('#questions').innerHTML = questions.map((question, index) => `
@@ -262,7 +335,7 @@ function fieldFor(question) {
   return `<input type="${type}" ${attributes}>`;
 }
 function escapeHtml(s=''){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close'))b.closest('dialog').close();if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template));else showAuth('signup')}if(b.dataset.add){builderDirty=true;questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){builderDirty=true;questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')$('#dashboard').innerHTML=`<h2>${translate("القوالب")}</h2><div class="template-page">`+[translate('رضا العملاء'),translate('تسجيل فعالية'),translate('طلب توظيف'),translate('استبيان موظفين'),translate('طلب خدمة'),translate('اختبار معرفي')].map(x=>`<button class="form-card" data-template="${escapeHtml(x)}"><div class="form-cover"></div><h3>${escapeHtml(x)}</h3><p>${translate("استخدم هذا القالب وخصصه كما تريد")}</p></button>`).join('')+'</div>'}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close'))b.closest('dialog').close();if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.add){builderDirty=true;questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){builderDirty=true;questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
 
 const subscriptionPlans = [
   { name: 'بداية', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },
@@ -389,11 +462,26 @@ $('#authForm').addEventListener('submit', async event => {
   const email = $('#authEmail').value.trim();
   const password = $('#authPassword').value;
   const name = $('#authName').value.trim() || email.split('@')[0];
+  const signingUp = authMode === 'signup';
   submit.disabled = true;
   try {
-    const { data, error } = authMode === 'signup'
+    const { data, error } = signingUp
       ? await backend.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: siteUrl } })
       : await backend.auth.signInWithPassword({ email, password });
+    const duplicate = signingUp && (
+      ['user_already_exists', 'email_exists'].includes(error?.code)
+      || (!error && !data.session && Array.isArray(data.user?.identities) && data.user.identities.length === 0)
+    );
+    if (duplicate) {
+      if ($('#authDialog').open) {
+        showAuth('login');
+        status.dataset.state = 'error';
+        status.textContent = translate('هذا البريد مرتبط بحساب موجود. سجّل الدخول للمتابعة.');
+        status.tabIndex = -1;
+        status.focus();
+      }
+      return;
+    }
     if (error) return showAuthError(error);
     if (!data.session) {
       status.dataset.state = 'success';

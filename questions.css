@@ -37,6 +37,35 @@
 .plan-card ul { padding-inline-start:1.3rem; margin:0 0 1.25rem; line-height:1.75; }
 .plan-card :is(.btn,.plan-status) { margin-top:auto; }
 .plan-status { margin-bottom:0; color:var(--muted); font-size:.875rem; }
+
+#dashboard:has(.settings-grid) { max-inline-size:78rem; margin-inline:auto; }
+#dashboard:has(.settings-grid) > h2 { font-size:clamp(1.5rem, 3vw, 2rem); margin:1.5rem 0 1.15rem; }
+.settings-grid { grid-template-columns:minmax(0, 1.45fr) minmax(0, 1fr); }
+.settings-grid .settings-card { padding:clamp(1rem, 2.5vw, 1.6rem); box-shadow:0 8px 24px #19153608; }
+.settings-card h3 { margin-block-end:.75rem; }
+.settings-card dl { margin:0; }
+.settings-card:first-child dl { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.3fr); }
+.settings-card:first-child :is(dt,dd) { margin:0; padding-block:.75rem; border-block-start:1px solid var(--line); }
+.settings-card:first-child dd { font-weight:600; }
+[dir="rtl"] .settings-card dd { text-align:right; }
+[dir="ltr"] .settings-card dd { text-align:left; }
+.settings-card:nth-child(2) { background:linear-gradient(145deg,#f0edff 0%,white 80%); }
+.settings-card:nth-child(2) dd { display:inline-block; background:white; color:#4437c8; border:1px solid #ddd6ff; border-radius:99px; padding:.35rem .85rem; font-weight:700; }
+.settings-card:nth-child(2) p { margin:.4rem 0 0; line-height:1.65; }
+.settings-plans { margin-block-start:1.8rem; }
+.settings-plans > h3 { margin:0 0 .9rem; }
+.settings-plans .plan-card { position:relative; padding:1.35rem; border-block-start:3px solid #dfdbfa; box-shadow:0 8px 24px #19153608; }
+.settings-plans .plan-card:first-child { border-color:#bcb3ff; border-block-start-color:var(--purple); background:linear-gradient(155deg,#f6f3ff,white 60%); }
+.settings-plans .plan-card ul { list-style:none; padding:0; width:100%; }
+.settings-plans .plan-card li { padding-block:.42rem; border-block-end:1px solid var(--line); }
+.settings-plans .plan-status { padding:.35rem .65rem; border-radius:8px; background:#f4f3f9; }
+.settings-plans .plan-card:first-child .plan-status { background:#eae5ff; color:#4437c8; font-weight:600; }
+@media(max-width:700px) { .settings-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:415px) {
+  .settings-card:first-child dl { grid-template-columns:minmax(0,1fr); }
+  .settings-card:first-child dt { padding-block-end:0; }
+  .settings-card:first-child dd { border-block-start:0; padding-block-start:.25rem; }
+}
 @media(max-width:800px) {
   .app .sidebar { display:flex; border:0; border-bottom:1px solid var(--line); }
   .app .side-links { display:flex; flex-wrap:wrap; margin-bottom:.75rem; }

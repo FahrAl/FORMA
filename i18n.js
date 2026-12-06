@@ -38,7 +38,7 @@ const translations = new Map([["المميزات","Features","Funciones","Funkti
 ["طلب توظيف","Job application","Solicitud de empleo","Bewerbung","İş başvurusu"],
 ["استقبل المرشحين","Receive applications","Recibe candidaturas","Empfange Bewerbungen","Başvuruları al"],
 ["اختبار معرفي","Knowledge quiz","Cuestionario","Wissensquiz","Bilgi testi"],
-["أسئلة ونتائج فورية","Questions and instant results","Preguntas y resultados inmediatos","Fragen und sofortige Ergebnisse","Sorular ve anında sonuçlar"],
+["أسئلة اختيار من متعدد","Multiple-choice questions","Preguntas de opción múltiple","Multiple-Choice-Fragen","Çoktan seçmeli sorular"],
 ["جاهز لصناعة شيء رائع؟","Ready to get started?","¿Listo para empezar?","Bereit loszulegen?","Başlamaya hazır mısın?"],
 ["ابدأ مجاناً. طوّر خطتك عندما تكبر.","Start for free and upgrade as you grow.","Empieza gratis y amplía tu plan cuando crezcas.","Starte kostenlos und wechsle bei Bedarf den Tarif.","Ücretsiz başla, büyüdükçe planını yükselt."],
 ["ابدأ الآن","Get started","Empieza ahora","Jetzt starten","Şimdi başla"],
@@ -149,6 +149,7 @@ const translations = new Map([["المميزات","Features","Funciones","Funkti
 ["لا توجد إجابات في هذا الرد.","This response has no answers.","Este envío no contiene respuestas.","Diese Einsendung enthält keine Antworten.","Bu gönderimde yanıt yok."],
 ["هذا الرد سابق لحفظ نسخة الاستبيان، وقد تظهر الأسئلة بصيغتها الحالية.","This response predates form snapshots, so questions may reflect the current form.","Este envío es anterior al guardado de versiones, por lo que las preguntas pueden reflejar el formulario actual.","Diese Antwort wurde vor der Versionserfassung gesendet. Die Fragen können dem aktuellen Formular entsprechen.","Bu yanıt form sürümleri kaydedilmeden önce gönderildiği için sorular güncel formdan alınmış olabilir."]].map(row => [row[0], row]));
 for (const row of [
+  ['هذا البريد مرتبط بحساب موجود. سجّل الدخول للمتابعة.', 'This email is already associated with an account. Log in to continue.', 'Este correo ya está asociado a una cuenta. Inicia sesión para continuar.', 'Diese E-Mail-Adresse ist bereits mit einem Konto verknüpft. Melde dich an, um fortzufahren.', 'Bu e-posta zaten bir hesaba bağlı. Devam etmek için giriş yap.'],
   ['خطط FORMA', 'FORMA plans', 'Planes de FORMA', 'FORMA-Tarife', 'FORMA planları'],
   ['بداية', 'Starter', 'Inicio', 'Start', 'Başlangıç'],
   ['نمو', 'Growth', 'Crecimiento', 'Wachstum', 'Büyüme'],

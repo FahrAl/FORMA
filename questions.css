@@ -2,6 +2,18 @@
 .form-actions { flex-wrap:wrap; }
 .form-actions .delete-form { color:#a12040; }
 .form-actions .delete-form:hover { background:#fff0f0; }
+.language-select { padding:.55rem; border:1px solid var(--line); border-radius:9px; background:white; color:var(--ink); font:inherit; }
+[dir="ltr"] :is(.form-card,.side-links button,.builder-body > aside button,.templates button,.form-preview) { text-align:start; }
+[dir="ltr"] :is(.delete-q,dialog .close) { left:auto; inset-inline-end:14px; }
+[dir="ltr"] .user-card button { margin-right:0; margin-inline-start:auto; }
+.app-head { flex-wrap:wrap; gap:.75rem; }
+.builder-head { gap:.5rem; }
+.builder-head > input { min-width:0; }
+.builder-head .btn { white-space:nowrap; }
+@media(max-width:500px) {
+  .builder-head .btn { padding:.45rem; font-size:.8rem; }
+  .nav-actions .btn { padding:.55rem; font-size:.85rem; }
+}
 #newFormName { display:block; width:100%; border:1px solid var(--line); border-radius:9px; padding:12px; margin-top:7px; }
 .name-dialog-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
 .question .question-required { display:flex; align-items:center; gap:.5rem; min-height:2.75rem; }

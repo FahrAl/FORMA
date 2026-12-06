@@ -1,0 +1,177 @@
+const localeNames = ['ar', 'en', 'es', 'de', 'tr'];
+const translations = new Map([["المميزات","Features","Funciones","Funktionen","Özellikler"],
+["القوالب","Templates","Plantillas","Vorlagen","Şablonlar"],
+["الأسعار","Pricing","Precios","Preise","Fiyatlar"],
+["تسجيل الدخول","Log in","Iniciar sesión","Anmelden","Giriş yap"],
+["ابدأ مجاناً","Start free","Empieza gratis","Kostenlos starten","Ücretsiz başla"],
+["صُممت لتجعل الأسئلة أجمل","Designed for better questions","Diseñado para mejores preguntas","Für bessere Fragen entwickelt","Daha iyi sorular için tasarlandı"],
+["حوّل الأسئلة إلى","Turn questions into","Convierte las preguntas en","Mach aus Fragen","Soruları dönüştür"],
+["حوارات مُلهمة.","meaningful conversations.","conversaciones que inspiran.","inspirierende Gespräche.","ilham veren sohbetlere."],
+["أنشئ نماذج واستبيانات عربية أنيقة في دقائق. اجمع الردود، افهم جمهورك، واتخذ قرارات أفضل — بدون تعقيد.","Create polished forms and surveys in minutes. Collect responses, understand your audience, and make better decisions.","Crea formularios y encuestas en minutos. Recoge respuestas, conoce a tu público y toma mejores decisiones.","Erstelle Formulare und Umfragen in wenigen Minuten. Sammle Antworten, lerne deine Zielgruppe kennen und triff bessere Entscheidungen.","Dakikalar içinde form ve anket oluştur. Yanıtları topla, kitleni tanı ve daha iyi kararlar al."],
+["أنشئ نموذجك الأول","Create your first form","Crea tu primer formulario","Erstelle dein erstes Formular","İlk formunu oluştur"],
+["شاهد كيف تعمل","See how it works","Mira cómo funciona","So funktioniert’s","Nasıl çalıştığını gör"],
+["✓ مجاني للبدء","✓ Free to start","✓ Empieza gratis","✓ Kostenloser Einstieg","✓ Ücretsiz başlangıç"],
+["✓ لا تحتاج بطاقة بنكية","✓ No card needed","✓ Sin tarjeta","✓ Keine Karte nötig","✓ Kart gerekmez"],
+["✓ واجهة بخمس لغات","✓ Available in five languages","✓ Disponible en cinco idiomas","✓ In fünf Sprachen verfügbar","✓ Beş dilde kullanılabilir"],
+["السؤال ٢ من ٥","Question 2 of 5","Pregunta 2 de 5","Frage 2 von 5","Soru 2 / 5"],
+["كيف تصف تجربتك معنا؟","How was your experience with us?","¿Cómo fue tu experiencia con nosotros?","Wie war deine Erfahrung mit uns?","Bizimle deneyimin nasıldı?"],
+["رائعة","Excellent","Excelente","Ausgezeichnet","Mükemmel"],
+["جيدة","Good","Buena","Gut","İyi"],
+["مقبولة","Fair","Aceptable","In Ordnung","Orta"],
+["ضعيفة","Poor","Mala","Schlecht","Kötü"],
+["التالي","Next","Siguiente","Weiter","İleri"],
+["كل ما تحتاجه","Everything you need","Todo lo que necesitas","Alles, was du brauchst","İhtiyacın olan her şey"],
+["من فكرة إلى نتائج، في مكان واحد","From idea to results in one place","De la idea a los resultados en un solo lugar","Von der Idee zum Ergebnis an einem Ort","Fikirden sonuca tek yerde"],
+["أدوات قوية بواجهة بسيطة تساعدك على بناء نماذج احترافية دون خبرة تقنية.","Build professional forms with simple tools and no coding.","Crea formularios profesionales con herramientas sencillas y sin programar.","Erstelle professionelle Formulare mit einfachen Werkzeugen und ohne Programmierkenntnisse.","Basit araçlarla kod yazmadan profesyonel formlar oluştur."],
+["منشئ ذكي وسريع","Fast form builder","Editor rápido","Schneller Formulareditor","Hızlı form düzenleyici"],
+["أضف الأسئلة ورتبها وخصصها بسهولة. احفظ تلقائياً وعاين النتيجة فوراً.","Add, arrange, and customize questions. Preview your work instantly.","Añade, ordena y personaliza preguntas. Previsualiza el resultado al instante.","Füge Fragen hinzu, ordne sie an und passe sie an. Prüfe sofort die Vorschau.","Soruları ekle, sırala ve özelleştir. Sonucu anında önizle."],
+["منطق وتخصيص","Logic and customization","Lógica y personalización","Logik und Anpassung","Mantık ve özelleştirme"],
+["وجّه المشارك حسب إجاباته واجعل كل تجربة شخصية وأكثر صلة.","Guide participants based on their answers.","Guía a los participantes según sus respuestas.","Leite Teilnehmende anhand ihrer Antworten weiter.","Katılımcıları yanıtlarına göre yönlendir."],
+["تحليلات واضحة","Clear analytics","Análisis claros","Übersichtliche Analysen","Anlaşılır analizler"],
+["راقب نسب الإكمال والردود وحوّل البيانات إلى رؤى قابلة للتنفيذ.","Track completion and responses to understand your results.","Consulta las respuestas y las tasas de finalización.","Verfolge Antworten und Abschlussquoten.","Yanıtları ve tamamlanma oranlarını takip et."],
+["قوالب جاهزة","Ready-made templates","Plantillas listas para usar","Fertige Vorlagen","Hazır şablonlar"],
+["ابدأ من نقطة متقدمة","Get a head start","Empieza con ventaja","Starte mit einer Vorlage","Bir adım önde başla"],
+["رضا العملاء","Customer satisfaction","Satisfacción del cliente","Kundenzufriedenheit","Müşteri memnuniyeti"],
+["قياس التجربة والولاء","Measure experience and loyalty","Mide la experiencia y la fidelidad","Miss Erfahrung und Kundentreue","Deneyimi ve sadakati ölç"],
+["تسجيل فعالية","Event registration","Inscripción a eventos","Veranstaltungsanmeldung","Etkinlik kaydı"],
+["اجمع بيانات الحضور","Collect attendee details","Recoge los datos de asistentes","Erfasse Teilnehmerdaten","Katılımcı bilgilerini topla"],
+["طلب توظيف","Job application","Solicitud de empleo","Bewerbung","İş başvurusu"],
+["استقبل المرشحين","Receive applications","Recibe candidaturas","Empfange Bewerbungen","Başvuruları al"],
+["اختبار معرفي","Knowledge quiz","Cuestionario","Wissensquiz","Bilgi testi"],
+["أسئلة ونتائج فورية","Questions and instant results","Preguntas y resultados inmediatos","Fragen und sofortige Ergebnisse","Sorular ve anında sonuçlar"],
+["جاهز لصناعة شيء رائع؟","Ready to get started?","¿Listo para empezar?","Bereit loszulegen?","Başlamaya hazır mısın?"],
+["ابدأ مجاناً. طوّر خطتك عندما تكبر.","Start for free and upgrade as you grow.","Empieza gratis y amplía tu plan cuando crezcas.","Starte kostenlos und wechsle bei Bedarf den Tarif.","Ücretsiz başla, büyüdükçe planını yükselt."],
+["ابدأ الآن","Get started","Empieza ahora","Jetzt starten","Şimdi başla"],
+["＋ نموذج جديد","＋ New form","＋ Nuevo formulario","＋ Neues Formular","＋ Yeni form"],
+["نماذجي","My forms","Mis formularios","Meine Formulare","Formlarım"],
+["الردود","Responses","Respuestas","Antworten","Yanıtlar"],
+["مستخدم FORMA","FORMA user","Usuario de FORMA","FORMA-Konto","FORMA kullanıcısı"],
+["خروج","Log out","Cerrar sesión","Abmelden","Çıkış yap"],
+["مرحباً،","Hello,","Hola,","Hallo,","Merhaba,"],
+["لنصنع اليوم نموذجاً يستحق الإجابة.","Create a form and start collecting responses.","Crea un formulario y empieza a recibir respuestas.","Erstelle ein Formular und sammle Antworten.","Bir form oluştur ve yanıt toplamaya başla."],
+["ابحث في نماذجك","Search your forms","Busca en tus formularios","Formulare durchsuchen","Formlarında ara"],
+["أنشئ حسابك","Create your account","Crea tu cuenta","Erstelle dein Konto","Hesabını oluştur"],
+["وابدأ في إنشاء نماذج أفضل اليوم","Start creating better forms today","Empieza a crear mejores formularios","Erstelle noch heute bessere Formulare","Bugün daha iyi formlar oluşturmaya başla"],
+["الاسم الكامل","Full name","Nombre completo","Vollständiger Name","Ad soyad"],
+["مثال: محمد أحمد","e.g. Alex Smith","Ej.: Ana García","Z. B. Alex Müller","Ör. Deniz Yılmaz"],
+["البريد الإلكتروني","Email","Correo electrónico","E-Mail-Adresse","E-posta"],
+["كلمة المرور","Password","Contraseña","Passwort","Parola"],
+["6 أحرف على الأقل","At least 6 characters","Al menos 6 caracteres","Mindestens 6 Zeichen","En az 6 karakter"],
+["إنشاء حساب","Create account","Crear cuenta","Konto erstellen","Hesap oluştur"],
+["أو","or","o","oder","veya"],
+["G المتابعة باستخدام Google","G Continue with Google","G Continuar con Google","G Mit Google fortfahren","G Google ile devam et"],
+["لديك حساب؟","Already have an account?","¿Ya tienes cuenta?","Du hast bereits ein Konto?","Hesabın var mı?"],
+["سجّل الدخول","Log in","Inicia sesión","Anmelden","Giriş yap"],
+["عنوان النموذج","Form title","Título del formulario","Formulartitel","Form başlığı"],
+["✓ تم الحفظ","✓ Saved","✓ Guardado","✓ Gespeichert","✓ Kaydedildi"],
+["معاينة","Preview","Vista previa","Vorschau","Önizleme"],
+["حفظ","Save","Guardar","Speichern","Kaydet"],
+["نشر","Publish","Publicar","Veröffentlichen","Yayımla"],
+["أضف سؤالاً","Add a question","Añadir pregunta","Frage hinzufügen","Soru ekle"],
+["إجابة قصيرة","Short answer","Respuesta corta","Kurze Antwort","Kısa yanıt"],
+["إجابة طويلة","Long answer","Respuesta larga","Lange Antwort","Uzun yanıt"],
+["اختيار متعدد","Multiple choice","Opción múltiple","Auswahlfrage","Çoktan seçmeli"],
+["تقييم","Rating","Valoración","Bewertung","Değerlendirme"],
+["بريد إلكتروني","Email","Correo electrónico","E-Mail","E-posta"],
+["تاريخ","Date","Fecha","Datum","Tarih"],
+["مرحباً بك","Welcome","Te damos la bienvenida","Willkommen","Hoş geldiniz"],
+["يسعدنا أن نسمع رأيك. لن يستغرق هذا النموذج أكثر من دقيقتين.","We’d love your feedback. This form takes less than two minutes.","Nos interesa tu opinión. El formulario toma menos de dos minutos.","Wir freuen uns über dein Feedback. Das Formular dauert weniger als zwei Minuten.","Görüşünü almak isteriz. Bu form iki dakikadan kısa sürer."],
+["＋ أضف سؤالاً","＋ Add a question","＋ Añadir pregunta","＋ Frage hinzufügen","＋ Soru ekle"],
+["إنشاء نموذج","Create form","Crear formulario","Formular erstellen","Form oluştur"],
+["اسم النموذج","Form name","Nombre del formulario","Formularname","Form adı"],
+["مثال: استبيان رضا العملاء","e.g. Customer satisfaction survey","Ej.: Encuesta de satisfacción","Z. B. Umfrage zur Kundenzufriedenheit","Ör. Müşteri memnuniyeti anketi"],
+["متابعة للتصميم","Continue to editor","Continuar al editor","Weiter zum Editor","Düzenleyiciye geç"],
+["إلغاء","Cancel","Cancelar","Abbrechen","İptal"],
+["مرحباً بعودتك","Welcome back","Te damos la bienvenida de nuevo","Willkommen zurück","Tekrar hoş geldin"],
+["سجّل الدخول للوصول إلى نماذجك","Log in to access your forms","Inicia sesión para acceder a tus formularios","Melde dich an, um deine Formulare zu öffnen","Formlarına erişmek için giriş yap"],
+["ليس لديك حساب؟","New here?","¿Aún no tienes cuenta?","Du hast noch kein Konto?","Hesabın yok mu?"],
+["أنشئ حساباً","Create an account","Crea una cuenta","Konto erstellen","Hesap oluştur"],
+["مستخدم","User","Usuario","Nutzer","Kullanıcı"],
+["إجمالي النماذج","Total forms","Total de formularios","Formulare insgesamt","Toplam form"],
+["معدل الإكمال","Completion rate","Tasa de finalización","Abschlussquote","Tamamlanma oranı"],
+["منشور","Published","Publicado","Veröffentlicht","Yayımlandı"],
+["مسودة","Draft","Borrador","Entwurf","Taslak"],
+["سؤال","Questions","Preguntas","Fragen","Soru"],
+["رد","Responses","Respuestas","Antworten","Yanıt"],
+["تعديل","Edit","Editar","Bearbeiten","Düzenle"],
+["نسخ الرابط","Copy link","Copiar enlace","Link kopieren","Bağlantıyı kopyala"],
+["حذف","Delete","Eliminar","Löschen","Sil"],
+["أنشئ أول نموذج لك","Create your first form","Crea tu primer formulario","Erstelle dein erstes Formular","İlk formunu oluştur"],
+["ابدأ من صفحة فارغة أو استخدم أحد القوالب الجاهزة.","Start from scratch or use a template.","Empieza desde cero o usa una plantilla.","Starte neu oder nutze eine Vorlage.","Sıfırdan başla veya şablon kullan."],
+["هل تريد حذف «{title}» نهائيًا؟","Permanently delete “{title}”?","¿Eliminar «{title}» definitivamente?","„{title}“ endgültig löschen?","“{title}” kalıcı olarak silinsin mi?"],
+["تم حذف النموذج","Form deleted","Formulario eliminado","Formular gelöscht","Form silindi"],
+["نموذج بلا عنوان","Untitled form","Formulario sin título","Unbenanntes Formular","Adsız form"],
+["أدخل اسم النموذج.","Enter a form name.","Introduce un nombre.","Gib einen Formularnamen ein.","Form adını gir."],
+["السؤال","Question","Pregunta","Frage","Soru"],
+["نص السؤال","Question text","Texto de la pregunta","Fragetext","Soru metni"],
+["خيارات الإجابة، خيار واحد في كل سطر","Answer options, one per line","Opciones de respuesta, una por línea","Antwortoptionen, eine pro Zeile","Her satıra bir yanıt seçeneği"],
+["إجابة إلزامية","Required answer","Respuesta obligatoria","Pflichtfrage","Zorunlu yanıt"],
+["الخيار الأول","First option","Primera opción","Erste Option","İlk seçenek"],
+["الخيار الثاني","Second option","Segunda opción","Zweite Option","İkinci seçenek"],
+["الخيار الثالث","Third option","Tercera opción","Dritte Option","Üçüncü seçenek"],
+["تم نشر النموذج وأصبح جاهزاً للمشاركة","Form published and ready to share","Formulario publicado y listo para compartir","Formular veröffentlicht und bereit zum Teilen","Form yayımlandı ve paylaşıma hazır"],
+["تم حفظ النموذج","Form saved","Formulario guardado","Formular gespeichert","Form kaydedildi"],
+["(إلزامي)","(required)","(obligatorio)","(Pflichtfeld)","(zorunlu)"],
+["تجربة الإرسال","Test submission","Probar envío","Absenden testen","Gönderimi dene"],
+["مستخدم Google","Google user","Usuario de Google","Google-Konto","Google kullanıcısı"],
+["تم تسجيل الدخول بنجاح","Signed in successfully","Sesión iniciada","Anmeldung erfolgreich","Giriş yapıldı"],
+["اكتب سؤالك هنا","Enter your question","Escribe tu pregunta","Gib deine Frage ein","Sorunu yaz"],
+["تم نسخ رابط النموذج","Form link copied","Enlace copiado","Formularlink kopiert","Form bağlantısı kopyalandı"],
+["لا توجد ردود جديدة بعد","No responses yet","Aún no hay respuestas","Noch keine Antworten","Henüz yanıt yok"],
+["عند مشاركة نماذجك، ستظهر الإجابات والتحليلات هنا لحظة بلحظة.","Responses and analytics will appear here when you share your forms.","Aquí verás las respuestas y estadísticas al compartir tus formularios.","Nach dem Teilen erscheinen hier Antworten und Analysen.","Formlarını paylaştığında yanıtlar ve analizler burada görünür."],
+["استبيان موظفين","Employee survey","Encuesta de personal","Mitarbeiterbefragung","Çalışan anketi"],
+["طلب خدمة","Service request","Solicitud de servicio","Serviceanfrage","Hizmet talebi"],
+["استخدم هذا القالب وخصصه كما تريد","Use and customize this template","Usa y personaliza esta plantilla","Nutze und passe diese Vorlage an","Bu şablonu kullan ve özelleştir"],
+["أهلاً بك في FORMA!","Welcome to FORMA!","¡Te damos la bienvenida a FORMA!","Willkommen bei FORMA!","FORMA’ya hoş geldin!"],
+["نجح التحقق من الإجابات في المعاينة.","Preview answers passed validation.","Las respuestas de prueba son válidas.","Die Testantworten sind gültig.","Önizleme yanıtları doğrulandı."],
+["كيف تقيّم تجربتك معنا؟","How would you rate your experience?","¿Cómo valorarías tu experiencia?","Wie bewertest du deine Erfahrung?","Deneyimini nasıl değerlendirirsin?"],
+["ما الذي يمكننا تحسينه؟","What could we improve?","¿Qué podríamos mejorar?","Was können wir verbessern?","Neyi iyileştirebiliriz?"],
+["FORMA الرئيسية","FORMA home","Inicio de FORMA","FORMA-Startseite","FORMA ana sayfa"],
+["إغلاق","Close","Cerrar","Schließen","Kapat"],
+["اللغة","Language","Idioma","Sprache","Dil"],
+["واجهة بخمس لغات","Interface in five languages","Interfaz en cinco idiomas","Oberfläche in fünf Sprachen","Beş dilde arayüz"],
+["تعذر تسجيل الدخول أو إنشاء الحساب.","Could not sign in or create an account.","No se pudo iniciar sesión ni crear la cuenta.","Anmeldung oder Registrierung fehlgeschlagen.","Giriş yapılamadı veya hesap oluşturulamadı."],
+["افتح بريدك لتأكيد الحساب.","Check your email to confirm your account.","Revisa tu correo para confirmar tu cuenta.","Bestätige dein Konto über deine E-Mail.","Hesabını doğrulamak için e-postanı kontrol et."],
+["تعذر الاتصال بقاعدة البيانات.","Could not connect to the database.","No se pudo conectar a la base de datos.","Datenbankverbindung fehlgeschlagen.","Veritabanına bağlanılamadı."],
+["انشر النموذج أولاً.","Publish the form first.","Publica el formulario primero.","Veröffentliche zuerst das Formular.","Önce formu yayımla."],
+["هذا النموذج غير متاح.","This form is unavailable.","Este formulario no está disponible.","Dieses Formular ist nicht verfügbar.","Bu form kullanılamıyor."],
+["إرسال الإجابات","Submit answers","Enviar respuestas","Antworten senden","Yanıtları gönder"],
+["تم إرسال إجابتك.","Your response was submitted.","Se envió tu respuesta.","Deine Antwort wurde gesendet.","Yanıtın gönderildi."]].map(row => [row[0], row]));
+let savedLocale;
+try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
+const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';
+
+function translate(text) {
+  return translations.get(text)?.[localeNames.indexOf(locale)] ?? text;
+}
+
+document.documentElement.lang = locale;
+document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+
+const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+  acceptNode(node) {
+    return node.parentElement.closest('script, style, option')
+      ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+  },
+});
+while (walker.nextNode()) {
+  const node = walker.currentNode;
+  const text = node.data.trim();
+  if (translations.has(text)) node.data = node.data.replace(text, () => translate(text));
+}
+for (const element of document.querySelectorAll('[placeholder], [aria-label]')) {
+  for (const attribute of ['placeholder', 'aria-label']) {
+    if (element.hasAttribute(attribute)) {
+      element.setAttribute(attribute, translate(element.getAttribute(attribute)));
+    }
+  }
+}
+
+document.title = `FORMA | ${translate('نماذجي')}`;
+for (const select of document.querySelectorAll('.language-select')) {
+  select.value = locale;
+  select.addEventListener('change', () => {
+    localStorage.setItem('forma_locale', select.value);
+    location.reload();
+  });
+}

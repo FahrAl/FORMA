@@ -14,7 +14,7 @@
   <header class="nav wrap">
     <button class="brand" data-go="home" aria-label="FORMA الرئيسية"><span class="brand-mark">F</span><span>FORMA</span></button>
     <nav><button data-go="features">المميزات</button><button data-go="templates">القوالب</button><button data-go="pricing">الأسعار</button></nav>
-    <div class="nav-actions"><button class="btn ghost" data-action="login">تسجيل الدخول</button><button class="btn primary" data-action="signup">ابدأ مجاناً</button></div>
+    <div class="nav-actions"><select class="language-select" aria-label="اللغة"><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option><option value="es" lang="es">Español</option><option value="de" lang="de">Deutsch</option><option value="tr" lang="tr">Türkçe</option></select><button class="btn ghost" data-action="login">تسجيل الدخول</button><button class="btn primary" data-action="signup">ابدأ مجاناً</button></div>
   </header>
 
   <main id="homeView">
@@ -23,7 +23,7 @@
       <h1>حوّل الأسئلة إلى<br><em>حوارات مُلهمة.</em></h1>
       <p>أنشئ نماذج واستبيانات عربية أنيقة في دقائق. اجمع الردود، افهم جمهورك، واتخذ قرارات أفضل — بدون تعقيد.</p>
       <div class="hero-actions"><button class="btn primary large" data-action="signup">أنشئ نموذجك الأول</button><button class="btn soft large" data-action="demo">شاهد كيف تعمل</button></div>
-      <div class="trust"><span>✓ مجاني للبدء</span><span>✓ لا تحتاج بطاقة بنكية</span><span>✓ واجهة عربية بالكامل</span></div>
+      <div class="trust"><span>✓ مجاني للبدء</span><span>✓ لا تحتاج بطاقة بنكية</span><span>✓ واجهة بخمس لغات</span></div>
       <div class="form-preview">
         <div class="preview-top"><div class="dots"><i></i><i></i><i></i></div><span>forma.app/f/customer-feedback</span><b>FORMA</b></div>
         <div class="preview-body"><small>السؤال ٢ من ٥</small><div class="progress"><i></i></div><h3>كيف تصف تجربتك معنا؟</h3><div class="rating"><button><span>رائعة</span></button><button><span>جيدة</span></button><button><span>مقبولة</span></button><button><span>ضعيفة</span></button></div><button class="btn primary">التالي</button></div>
@@ -36,12 +36,12 @@
 
   <main id="appView" class="app hidden">
     <aside class="sidebar"><div class="brand"><span class="brand-mark">F</span><span>FORMA</span></div><button class="new-form" data-action="newForm">＋ نموذج جديد</button><div class="side-links"><button class="active" data-tab="forms">نماذجي</button><button data-tab="responses">الردود</button><button data-tab="templatesApp">القوالب</button></div><div class="user-card"><span id="avatar">م</span><div><b id="userName">مستخدم FORMA</b><small id="userEmail">user@forma.app</small></div><button data-action="logout" class="logout" >خروج</button></div></aside>
-    <section class="workspace"><header class="app-head"><div><h2>مرحباً، <span id="helloName">محمد</span></h2><p>لنصنع اليوم نموذجاً يستحق الإجابة.</p></div><div class="search"><input id="searchForms" placeholder="ابحث في نماذجك"></div></header><div id="dashboard"></div></section>
+    <section class="workspace"><header class="app-head"><div><h2>مرحباً، <span id="helloName">محمد</span></h2><p>لنصنع اليوم نموذجاً يستحق الإجابة.</p></div><select class="language-select" aria-label="اللغة"><option value="ar" lang="ar">العربية</option><option value="en" lang="en">English</option><option value="es" lang="es">Español</option><option value="de" lang="de">Deutsch</option><option value="tr" lang="tr">Türkçe</option></select><div class="search"><input id="searchForms" placeholder="ابحث في نماذجك"></div></header><div id="dashboard"></div></section>
   </main>
 
-  <dialog id="authDialog"><button class="close" data-close>×</button><div class="auth-brand"><span class="brand-mark">F</span><b>FORMA</b></div><h2 id="authTitle">أنشئ حسابك</h2><p id="authDesc">وابدأ في إنشاء نماذج أفضل اليوم</p><form id="authForm"><label id="nameField">الاسم الكامل<input id="authName" autocomplete="name" placeholder="مثال: محمد أحمد"></label><label>البريد الإلكتروني<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>كلمة المرور<input id="authPassword" type="password" minlength="6" required autocomplete="current-password" placeholder="6 أحرف على الأقل"></label><button class="btn primary full" id="authSubmit">إنشاء حساب</button></form><div class="divider"><span>أو</span></div><button class="btn google full" data-action="google">G المتابعة باستخدام Google</button><p class="auth-switch" id="authSwitch">لديك حساب؟ <button data-auth-mode="login">سجّل الدخول</button></p></dialog>
+  <dialog id="authDialog"><button class="close" data-close aria-label="إغلاق">×</button><div class="auth-brand"><span class="brand-mark">F</span><b>FORMA</b></div><h2 id="authTitle">أنشئ حسابك</h2><p id="authDesc">وابدأ في إنشاء نماذج أفضل اليوم</p><form id="authForm"><label id="nameField">الاسم الكامل<input id="authName" autocomplete="name" placeholder="مثال: محمد أحمد"></label><label>البريد الإلكتروني<input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>كلمة المرور<input id="authPassword" type="password" minlength="6" required autocomplete="current-password" placeholder="6 أحرف على الأقل"></label><button class="btn primary full" id="authSubmit">إنشاء حساب</button></form><p id="authStatus" role="status"></p><p class="auth-switch" id="authSwitch">لديك حساب؟ <button data-auth-mode="login">سجّل الدخول</button></p></dialog>
 
-  <dialog id="builderDialog" class="builder"><div class="builder-head"><input id="formTitle" value="نموذج بلا عنوان" aria-label="عنوان النموذج"><div><span class="saved">✓ تم الحفظ</span><button class="btn soft" data-action="previewForm">معاينة</button><button class="btn soft" data-action="saveDraft">حفظ</button><button class="btn primary" data-action="publishForm">نشر</button><button class="close-inline" data-close>×</button></div></div><div class="builder-body"><aside><h3>أضف سؤالاً</h3><button data-add="text">إجابة قصيرة</button><button data-add="long">إجابة طويلة</button><button data-add="choice">اختيار متعدد</button><button data-add="rating">تقييم</button><button data-add="email">بريد إلكتروني</button><button data-add="date">تاريخ</button></aside><section><div class="builder-intro"><input id="welcomeTitle" value="مرحباً بك"><textarea id="welcomeDesc">يسعدنا أن نسمع رأيك. لن يستغرق هذا النموذج أكثر من دقيقتين.</textarea></div><div id="questions"></div><button class="add-bottom" data-add="text">＋ أضف سؤالاً</button></section></div></dialog>
+  <dialog id="builderDialog" class="builder"><div class="builder-head"><input id="formTitle" value="نموذج بلا عنوان" aria-label="عنوان النموذج"><div><span class="saved">✓ تم الحفظ</span><button class="btn soft" data-action="previewForm">معاينة</button><button class="btn soft" data-action="saveDraft">حفظ</button><button class="btn primary" data-action="publishForm">نشر</button><button class="close-inline" data-close aria-label="إغلاق">×</button></div></div><div class="builder-body"><aside><h3>أضف سؤالاً</h3><button data-add="text">إجابة قصيرة</button><button data-add="long">إجابة طويلة</button><button data-add="choice">اختيار متعدد</button><button data-add="rating">تقييم</button><button data-add="email">بريد إلكتروني</button><button data-add="date">تاريخ</button></aside><section><div class="builder-intro"><input id="welcomeTitle" value="مرحباً بك"><textarea id="welcomeDesc">يسعدنا أن نسمع رأيك. لن يستغرق هذا النموذج أكثر من دقيقتين.</textarea></div><div id="questions"></div><button class="add-bottom" data-add="text">＋ أضف سؤالاً</button></section></div></dialog>
   <dialog id="newFormDialog" aria-labelledby="newFormHeading">
     <h2 id="newFormHeading">إنشاء نموذج</h2>
     <form id="newFormNameForm">
@@ -53,6 +53,8 @@
       </div>
     </form>
   </dialog>
-  <dialog id="previewDialog" class="preview-dialog"><button class="close" data-close>×</button><div id="livePreview"></div></dialog>
+  <dialog id="previewDialog" class="preview-dialog"><button class="close" data-close aria-label="إغلاق">×</button><div id="livePreview"></div></dialog>
+  <script src="i18n.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body></html>

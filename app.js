@@ -219,10 +219,14 @@ function preview(id = null) {
   };
   const container = sharedForm ? $('#sharedFormContent') : $('#livePreview');
   container.innerHTML = `
-    <form class="preview-live">
-      <small>FORMA · ${escapeHtml(form.title)}</small>
-      <h1>${escapeHtml(form.welcome || form.title)}</h1>
-      ${form.desc ? `<p>${escapeHtml(form.desc)}</p>` : ''}
+    <form class="preview-live ${sharedForm ? 'shared-survey' : ''}" aria-labelledby="surveyTitle">
+      <header class="survey-heading">
+        <span class="survey-brand" dir="ltr">FORMA</span>
+        <h1 id="surveyTitle" dir="auto">${escapeHtml(form.title)}</h1>
+        ${form.welcome && form.welcome.trim() !== form.title.trim() ? `<h2 dir="auto">${escapeHtml(form.welcome)}</h2>` : ''}
+        ${form.desc ? `<p dir="auto">${escapeHtml(form.desc)}</p>` : ''}
+      </header>
+      <div class="survey-questions">
       ${form.questions.map(question => {
         const title = escapeHtml(question.title);
         const required = question.required ? ` <span class="required-label">${translate('(إلزامي)')}</span>` : '';
@@ -231,8 +235,11 @@ function preview(id = null) {
           ? `<fieldset class="q"><legend>${title}${required}</legend>${field}</fieldset>`
           : `<div class="q"><label for="answer-${question.id}">${title}${required}</label>${field}</div>`;
       }).join('')}
-      <button class="btn primary" type="submit">${translate(sharedForm ? 'إرسال الإجابات' : 'تجربة الإرسال')}</button>
-      <p class="preview-status" role="status"></p>
+      </div>
+      <div class="survey-actions">
+        <button class="btn primary" type="submit">${translate(sharedForm ? 'إرسال الإجابات' : 'تجربة الإرسال')}</button>
+        <p class="preview-status" role="status"></p>
+      </div>
     </form>`;
   if (sharedForm) document.title = `${form.title} | FORMA`;
   else $('#previewDialog').showModal();
@@ -280,7 +287,11 @@ function renderPlans(inSettings = false) {
     </article>`).join('')}</div>`;
 }
 
-$('#landingPlans').innerHTML = renderPlans();
+const pricingSection = $('#pricing');
+if (pricingSection) {
+  const pricingContent = $('#landingPlans') || pricingSection;
+  pricingContent.innerHTML = renderPlans();
+}
 
 function showSettings() {
   const profile = user();

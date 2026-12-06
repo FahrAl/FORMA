@@ -209,7 +209,8 @@ for (const element of document.querySelectorAll('[placeholder], [aria-label]')) 
 document.title = `FORMA | ${translate('نماذجي')}`;
 const languagePicker = document.getElementById('languagePicker');
 const currentLanguage = document.getElementById('currentLanguage');
-const selectedLanguage = languagePicker.querySelector(`[data-locale="${locale}"]`);
+const selectedLanguage = languagePicker?.querySelector(`[data-locale="${locale}"]`);
+if (currentLanguage && selectedLanguage) {
 currentLanguage.replaceChildren(...Array.from(selectedLanguage.children, element => element.cloneNode(true)));
 currentLanguage.lang = locale;
 selectedLanguage.setAttribute('aria-current', 'true');
@@ -231,3 +232,4 @@ languagePicker.addEventListener('keydown', event => {
   languagePicker.open = false;
   languagePicker.querySelector('summary').focus();
 });
+}

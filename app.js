@@ -1599,7 +1599,7 @@ function showSubmissionConfirmation(alreadySent = false) {
   title.textContent = translate(alreadySent ? 'سبق إرسال رد لهذا النموذج.' : 'تم إرسال إجابتك.');
   title.tabIndex = -1;
   const thanks = document.createElement('p');
-  thanks.textContent = translate('شكرًا لك على المشاركة.');
+  thanks.textContent = translate('شكرًا لك');
   confirmation.append(check, title, thanks);
   $('#sharedFormContent').replaceChildren(confirmation);
   title.focus();

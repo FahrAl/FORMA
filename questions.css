@@ -99,7 +99,9 @@
   text-align:center;
 }
 .survey-credit p { margin:0; font-size:.875rem; line-height:1.65; }
-.survey-credit-brand { font-size:1.3rem; letter-spacing:.06em; }
+.survey-credit-brand { color:#4437a5; font-size:1.3rem; font-weight:800; letter-spacing:.06em; text-decoration:none; }
+.survey-credit-brand:hover { text-decoration:underline; text-underline-offset:.2em; }
+.survey-credit-brand:focus-visible { outline:2px solid currentColor; outline-offset:4px; border-radius:3px; }
 .survey-heading h1 { margin:.8rem 0 0; font-size:clamp(1.7rem,5vw,2.6rem); line-height:1.3; }
 .survey-heading h2 { margin:1rem 0 .25rem; font-size:1.125rem; }
 .survey-heading p { margin:.65rem 0 0; white-space:pre-wrap; }

@@ -450,11 +450,16 @@ function renderDashboard(filter = '') {
           </button>
           <header><h3 dir="auto">${escapeHtml(form.title)}</h3><span class="form-state ${form.published && !closed ? 'is-open' : ''}">${translate(state)}</span></header>
           <p>${count.format(form.questions.length)} ${translate('سؤال')}${canInWorkspace('responses') ? ` · ${count.format(form.responses || 0)} ${translate('رد')}` : ''}</p>
-          <div class="form-actions">
-            <button data-edit="${form.id}">${translate('تعديل')}</button>
-            <button data-preview="${form.id}">${translate('معاينة')}</button>
-            ${form.published ? `<button data-copy="${form.id}">${translate('نسخ الرابط')}</button><button data-copy-short="${form.id}">${translate('نسخ رابط مختصر')}</button>` : ''}
-            <button class="delete-form" data-delete-form="${form.id}">${translate('حذف')}</button>
+          <div class="form-actions dashboard-actions">
+            <button type="button" class="dashboard-edit" data-edit="${form.id}">${translate('تعديل')}</button>
+            <button type="button" class="dashboard-preview" data-preview="${form.id}">${translate('معاينة')}</button>
+            ${form.published || canInWorkspace('delete') ? `<details class="form-menu">
+              <summary>${translate('المزيد')}</summary>
+              <div class="form-menu-content">
+                ${form.published ? `<button type="button" data-copy="${form.id}">${translate('نسخ الرابط')}</button>` : ''}
+                ${canInWorkspace('delete') ? `<button type="button" class="delete-form" data-delete-form="${form.id}">${translate('حذف النموذج')}</button>` : ''}
+              </div>
+            </details>` : ''}
           </div>
         </article>`;
       }).join('')}</div>` : `<div class="empty"><p>${translate(normalizedFilter ? 'لا توجد نتائج مطابقة.' : 'لا توجد نماذج بعد.')}</p></div>`}
@@ -462,6 +467,26 @@ function renderDashboard(filter = '') {
 }
 
 const deleteDialog = $('#deleteFormDialog');
+
+document.addEventListener('click', event => {
+  for (const menu of $$('.form-menu[open]')) {
+    if (!menu.contains(event.target)) {
+      menu.open = false;
+    } else if (event.target.closest('.form-menu-content button')) {
+      menu.open = false;
+      $('summary', menu).focus();
+    }
+  }
+});
+
+$('#dashboard').addEventListener('keydown', event => {
+  const menu = event.target.closest('.form-menu[open]');
+  if (event.key !== 'Escape' || !menu) return;
+  event.preventDefault();
+  menu.open = false;
+  $('summary', menu).focus();
+});
+
 const deleteConfirm = $('#deleteFormConfirm');
 let pendingDeletion = null;
 
@@ -707,6 +732,68 @@ $('#removeCoverImage').addEventListener('click', () => {
   markBuilderDirty();
 });
 
+const themeChoices = {
+  accent: { purple: ['بنفسجي', '#6557ff'], blue: ['أزرق', '#2458ae'], green: ['أخضر', '#237252'], rose: ['وردي', '#a23660'], charcoal: ['فحمي', '#354052'] },
+  background: { mist: ['ضبابي', '#f4f3fb'], white: ['أبيض', '#ffffff'], sand: ['رملي', '#f9f2e7'], mint: ['نعناعي', '#eaf5ef'], sky: ['سماوي', '#ebf2fb'] },
+  font: { forma: ['خط FORMA', 'Alexandria, system-ui, sans-serif'], system: ['خط الجهاز', 'system-ui, sans-serif'], serif: ['خط كلاسيكي', 'Georgia, "Times New Roman", serif'] },
+  title: { compact: ['صغير', '1.6rem'], standard: ['متوسط', '2rem'], large: ['كبير', '2.55rem'] },
+  question: { compact: ['صغير', '.95rem'], standard: ['متوسط', '1.05rem'], large: ['كبير', '1.25rem'] },
+  body: { compact: ['صغير', '.95rem'], standard: ['متوسط', '1rem'], large: ['كبير', '1.15rem'] },
+};
+const defaultTheme = { accent: 'purple', background: 'mist', font: 'forma', title: 'standard', question: 'standard', body: 'standard' };
+let formTheme = { ...defaultTheme };
+
+function normalizeTheme(theme) {
+  return Object.fromEntries(Object.entries(defaultTheme).map(([key, value]) => [
+    key, typeof theme?.[key] === 'string' && Object.hasOwn(themeChoices[key], theme[key]) ? theme[key] : value,
+  ]));
+}
+
+function applyTheme(element, theme) {
+  const options = normalizeTheme(theme);
+  for (const [key, value] of Object.entries(options)) {
+    element.style.setProperty(`--survey-${key}`, themeChoices[key][value][1]);
+  }
+}
+
+function renderThemeControls() {
+  const labels = {
+    accent: 'لون التمييز', background: 'لون الخلفية', font: 'الخط',
+    title: 'حجم العنوان', question: 'حجم السؤال', body: 'حجم النص',
+  };
+  $('#themeControls').innerHTML = `
+    <div class="theme-colors">${['accent', 'background'].map(key => `
+      <fieldset class="theme-swatches"><legend>${translate(labels[key])}</legend><div>
+        ${Object.entries(themeChoices[key]).map(([value, [label, color]]) => `
+          <label class="theme-swatch" style="--swatch:${color}">
+            <input type="radio" name="theme-${key}" data-theme-field="${key}" value="${value}" ${formTheme[key] === value ? 'checked' : ''}>
+            <span>${translate(label)}</span>
+          </label>`).join('')}
+      </div></fieldset>`).join('')}</div>
+    <div class="theme-type">${['font', 'title', 'question', 'body'].map(key => `
+      <label>${translate(labels[key])}<select data-theme-field="${key}">
+        ${Object.entries(themeChoices[key]).map(([value, [label]]) => `
+          <option value="${value}" ${formTheme[key] === value ? 'selected' : ''}>${translate(label)}</option>`).join('')}
+      </select></label>`).join('')}</div>`;
+  applyTheme($('#builderDialog'), formTheme);
+}
+
+$('#themeControls').addEventListener('change', event => {
+  const key = event.target.dataset.themeField;
+  if (!Object.hasOwn(themeChoices, key) || !Object.hasOwn(themeChoices[key], event.target.value)) return;
+  formTheme = { ...formTheme, [key]: event.target.value };
+  $('#themeStatus').textContent = '';
+  markBuilderDirty();
+  applyTheme($('#builderDialog'), formTheme);
+});
+
+$('#resetTheme').addEventListener('click', () => {
+  formTheme = { ...defaultTheme };
+  $('#themeStatus').textContent = '';
+  renderThemeControls();
+  markBuilderDirty();
+});
+
 function openBuilder(id = null, title = null, template = null) {
   if (!canInWorkspace(id ? 'edit' : 'create')) return;
   const savedForm = cloudForms.find(form => form.id === id);
@@ -719,10 +806,14 @@ function openBuilder(id = null, title = null, template = null) {
   $('#welcomeTitle').value = savedForm?.welcome ?? '';
   $('#welcomeDesc').value = savedForm?.desc ?? '';
   setCoverImage(savedForm?.cover_image);
+  formTheme = normalizeTheme(savedForm?.theme);
+  $('#themeStatus').textContent = '';
+  renderThemeControls();
   coverError.textContent = '';
   showFormAvailability(savedForm?.closes_at);
   $('#allowMultipleResponses').checked = savedForm?.allow_multiple_responses !== false;
   renderQuestions();
+  $('#questionPicker').open = false;
   selectBuilderPanel('questions');
   $('#builderDialog').showModal();
 }
@@ -735,6 +826,7 @@ function selectBuilderPanel(panel) {
   $('#builderQuestionsPane').hidden = panel !== 'questions';
   $('#builderResponsesPane').hidden = panel !== 'responses';
   $('#builderSettingsPane').hidden = panel !== 'settings';
+  $('#builderAppearancePane').hidden = panel !== 'appearance';
 }
 
 $('.builder-tabs').addEventListener('click', event => {
@@ -876,6 +968,9 @@ async function saveForm(publish = false) {
   };
   const allowMultiple = $('#allowMultipleResponses').checked;
   if (coverImage || existing?.cover_image) record.cover_image = coverImage;
+  if (existing?.theme || Object.keys(defaultTheme).some(key => formTheme[key] !== defaultTheme[key])) {
+    record.theme = formTheme;
+  }
   if (!allowMultiple || existing?.allow_multiple_responses === false) record.allow_multiple_responses = allowMultiple;
   saving = true;
   setBuilderSaveStatus('saving');
@@ -901,7 +996,13 @@ async function saveForm(publish = false) {
       ({ error } = await writeRecord());
     }
     if (error) {
+      if (isMissingFormColumn(error, 'theme')) {
+        selectBuilderPanel('appearance');
+        $('#themeStatus').textContent = translate('فعّل تحديث المظهر في Supabase أولًا.');
+        return false;
+      }
       if (isMissingFormColumn(error, 'cover_image')) {
+        selectBuilderPanel('appearance');
         coverError.textContent = translate('فعّل تحديث صورة الغلاف في Supabase أولًا.');
         coverError.scrollIntoView({ block: 'nearest' });
         return false;
@@ -974,21 +1075,16 @@ function decodeFormId(code) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-async function copyFormLink(id, short = false) {
+async function copyFormLink(id) {
   if (!cloudForms.find(form => form.id === id)?.published) {
     toast(translate('انشر النموذج أولاً.'));
     return;
   }
   const link = new URL(siteUrl);
-  link.searchParams.set(short ? 'f' : 'form', short ? encodeFormId(id) : id);
+  link.searchParams.set('f', encodeFormId(id));
   await navigator.clipboard.writeText(link.href);
-  toast(translate(short ? 'تم نسخ الرابط المختصر' : 'تم نسخ رابط النموذج'));
+  toast(translate('تم نسخ رابط النموذج'));
 }
-
-$('#dashboard').addEventListener('click', event => {
-  const button = event.target.closest('[data-copy-short]');
-  if (button) copyFormLink(button.dataset.copyShort, true).catch(reportDatabaseError);
-});
 
 let sharedForm = null;
 
@@ -996,21 +1092,21 @@ async function openSharedForm(id) {
   const fields = 'id,title,welcome,description,questions';
   const query = columns => backend.from('forma_forms').select(columns)
     .eq('id', id).eq('published', true).maybeSingle();
-  async function read(columns) {
-    const result = await query(`${columns},cover_image`);
-    return isMissingFormColumn(result.error, 'cover_image') ? query(columns) : result;
+  let optional = ['closes_at', 'allow_multiple_responses', 'cover_image', 'theme'];
+  let result;
+  for (;;) {
+    result = await query([fields, ...optional].join(','));
+    const missing = optional.find(column => isMissingFormColumn(result.error, column));
+    if (!missing) break;
+    optional = optional.filter(column => column !== missing);
   }
-  let { data, error } = await read(`${fields},closes_at,allow_multiple_responses`);
-  if (isMissingFormColumn(error, 'allow_multiple_responses')) ({ data, error } = await read(`${fields},closes_at`));
-  if (isMissingClosingColumn(error)) {
-    ({ data, error } = await read(`${fields},allow_multiple_responses`));
-    if (isMissingFormColumn(error, 'allow_multiple_responses')) ({ data, error } = await read(fields));
-  }
+  const { data, error } = result;
   if (error || !data || (data.closes_at && new Date(data.closes_at) <= new Date())) {
     showSharedFormUnavailable();
     return;
   }
   sharedForm = { ...data, desc: data.description };
+  applyTheme($('#sharedFormView'), data.theme);
   if (sharedForm.allow_multiple_responses === false && readBrowserReceipt(sharedForm.id)) {
     showSubmissionConfirmation(true);
     return;
@@ -1032,9 +1128,11 @@ function preview(id = null) {
     welcome: $('#welcomeTitle').value,
     desc: $('#welcomeDesc').value,
     cover_image: coverImage,
+    theme: formTheme,
     questions,
   };
   const container = sharedForm ? $('#sharedFormContent') : $('#livePreview');
+  applyTheme(container, form.theme);
   container.innerHTML = `
     <form class="preview-live ${sharedForm ? 'shared-survey' : ''}" aria-labelledby="surveyTitle">
       ${form.cover_image && coverFormat.test(form.cover_image) ? `<img class="survey-cover" src="${escapeHtml(form.cover_image)}" alt="">` : ''}
@@ -1080,7 +1178,21 @@ function fieldFor(question) {
   return `<input type="${type}" ${attributes}>`;
 }
 function escapeHtml(s=''){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.add){markBuilderDirty();questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='support')showSupport();if(b.dataset.tab==='ownerAdmin')showPlatformDashboard().catch(reportDatabaseError);if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='support')showSupport();if(b.dataset.tab==='ownerAdmin')showPlatformDashboard().catch(reportDatabaseError);if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
+
+const questionPicker = $('#questionPicker');
+questionPicker.addEventListener('click', event => {
+  const option = event.target.closest('[data-add]');
+  if (!option || saving) return;
+  const question = { id: Date.now(), type: option.dataset.add, title: translate('اكتب سؤالك هنا') };
+  questions.push(question);
+  questionPicker.open = false;
+  markBuilderDirty();
+  renderQuestions();
+  const titleInput = $('#questions').querySelector(`[data-q-title="${question.id}"]`);
+  titleInput.focus();
+  titleInput.select();
+});
 
 const subscriptionPlans = [
   { name: 'بداية', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },
@@ -1556,6 +1668,11 @@ $('#sharedFormContent').addEventListener('submit', submitPreview);
 $('#searchForms').addEventListener('input', event => renderDashboard(event.target.value));
 $('#builderDialog').addEventListener('cancel', event => {
   event.preventDefault();
+  if (questionPicker.open && !$('#builderQuestionsPane').hidden) {
+    questionPicker.open = false;
+    $('summary', questionPicker).focus();
+    return;
+  }
   closeBuilder();
 });
 const shareParams = new URL(location.href).searchParams;

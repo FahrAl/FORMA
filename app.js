@@ -58,6 +58,7 @@ async function loadPlatformAccess() {
   const { data, error } = await backend.rpc('forma_is_platform_owner');
   platformAccess = !error && data === true;
   $('[data-tab="ownerAdmin"]').classList.toggle('hidden', !platformAccess);
+  $('[data-tab="support"]').classList.toggle('hidden', platformAccess);
 }
 
 function platformMovement(daily, key, trackingStartedAt) {
@@ -151,6 +152,7 @@ $('#dashboard').addEventListener('click', event => {
 const supportCategories = { support: 'دعم فني', feedback: 'ملاحظة أو اقتراح' };
 
 function showSupport() {
+  if (platformAccess) return;
   $('#dashboard').innerHTML = `
     <section class="support-view">
       <h2>${translate('الدعم والملاحظات')}</h2>
@@ -169,6 +171,7 @@ $('#dashboard').addEventListener('submit', async event => {
   const form = event.target;
   if (form.id !== 'supportForm') return;
   event.preventDefault();
+  if (platformAccess) return;
   const button = $('button[type="submit"]', form);
   if (button.disabled) return;
   const message = form.elements.message.value.trim();

@@ -30,7 +30,51 @@ function showAuthError(error) {
   status.textContent = translate('تعذر تسجيل الدخول أو إنشاء الحساب.');
 }
 function showAuth(mode='signup'){authMode=mode;const signup=mode==='signup';$('#authTitle').textContent=signup?translate('أنشئ حسابك'):translate('مرحباً بعودتك');$('#authDesc').textContent=signup?translate('وابدأ في إنشاء نماذج أفضل اليوم'):translate('سجّل الدخول للوصول إلى نماذجك');$('#nameField').style.display=signup?'block':'none';$('#authSubmit').textContent=signup?translate('إنشاء حساب'):translate('تسجيل الدخول');$('#authSwitch').innerHTML=signup?`${translate("لديك حساب؟")} <button data-auth-mode="login">${translate("سجّل الدخول")}</button>`:`${translate("ليس لديك حساب؟")} <button data-auth-mode="signup">${translate("أنشئ حساباً")}</button>`;$('#authDialog').showModal()}
-function enterApp(){const u=user();if(!u)return showAuth();$('#homeView').classList.add('hidden');$('.nav').classList.add('hidden');$('#appView').classList.remove('hidden');const first=(u.name||translate('مستخدم')).split(' ')[0];$('#userName').textContent=u.name||translate('مستخدم FORMA');$('#userEmail').textContent=u.email;$('#helloName').textContent=first;$('#avatar').textContent=first[0];renderDashboard()}
+function enterApp(){const u=user();if(!u)return showAuth();$('#homeView').classList.add('hidden');$('.nav').classList.add('hidden');$('#appView').classList.remove('hidden');const first=(u.name||translate('مستخدم')).split(' ')[0];$('#userName').textContent=u.name||translate('مستخدم FORMA');$('#userEmail').textContent=u.email;$('#helloName').textContent=first;$('#avatar').textContent=first[0];renderDashboard();loadWorkspaces().catch(console.error)}
+
+const teamPermissions = {
+  create: 'إنشاء النماذج',
+  edit: 'تعديل النماذج ونشرها',
+  delete: 'حذف النماذج',
+  responses: 'عرض الردود وتنزيل المرفقات',
+};
+let teamWorkspace = null;
+let joinedTeams = [];
+
+function workspaceOwner() {
+  return teamWorkspace?.owner_id ?? account.id;
+}
+
+function canInWorkspace(permission) {
+  return !teamWorkspace || teamWorkspace.permissions.includes(permission);
+}
+
+async function loadWorkspaces() {
+  const { data, error } = await backend.from('forma_team_users')
+    .select('owner_id,workspace_name,permissions').neq('owner_id', account.id);
+  if (error) return;
+  joinedTeams = data;
+  const selector = $('#workspaceSelect');
+  selector.replaceChildren(new Option(translate('مساحتي الشخصية'), ''), ...data.map(team =>
+    new Option(team.workspace_name, team.owner_id)));
+  selector.parentElement.hidden = !data.length;
+}
+
+$('#workspaceSelect').addEventListener('change', async event => {
+  teamWorkspace = joinedTeams.find(team => team.owner_id === event.target.value) ?? null;
+  for (const permission of Object.keys(teamPermissions)) {
+    $('#appView').classList.toggle(`no-team-${permission}`, !canInWorkspace(permission));
+  }
+  $('#appView').classList.toggle('team-workspace', Boolean(teamWorkspace));
+  cloudForms = [];
+  $('#searchForms').value = '';
+  $('.search').classList.remove('hidden');
+  for (const tab of document.querySelectorAll('.side-links button')) {
+    tab.classList.toggle('active', tab.dataset.tab === 'forms');
+  }
+  renderDashboard();
+  await loadForms();
+});
 function renderDashboard(filter=''){const forms=cloudForms.filter(f=>f.title.includes(filter));const responses=forms.reduce((n,f)=>n+(f.responses||0),0);$('#dashboard').innerHTML=`<div class="stats"><div class="stat"><small>${translate("إجمالي النماذج")}</small><strong>${forms.length}</strong></div><div class="stat"><small>${translate("الردود")}</small><strong>${responses}</strong></div><div class="stat"><small>${translate("معدل الإكمال")}</small><strong>${responses?'84%':'—'}</strong></div></div><div class="forms-head"><h3>${translate("نماذجي")}</h3><button class="btn primary" data-action="newForm">${translate("＋ نموذج جديد")}</button></div>${forms.length?`<div class="forms-grid">${forms.map(f=>`<article class="form-card"><div class="form-cover"></div><h3>${escapeHtml(f.title)}</h3><p>${f.published?translate('منشور'):translate('مسودة')} · ${f.questions.length} ${translate('سؤال')} · ${f.responses||0} ${translate('رد')}</p><div class="form-actions"><button data-edit="${f.id}">${translate("تعديل")}</button><button data-preview="${f.id}">${translate("معاينة")}</button><button data-copy="${f.id}">${translate("نسخ الرابط")}</button><button data-copy-short="${f.id}">${translate("نسخ رابط مختصر")}</button><button class="delete-form" data-delete-form="${f.id}">${translate("حذف")}</button></div></article>`).join('')}</div>`:`<div class="empty"><i></i><h3>${translate("أنشئ أول نموذج لك")}</h3><p>${translate("ابدأ من صفحة فارغة أو استخدم أحد القوالب الجاهزة.")}</p><button class="btn primary" data-action="newForm">${translate("إنشاء نموذج")}</button></div>`}`}
 
 const deleteDialog = $('#deleteFormDialog');
@@ -221,12 +265,66 @@ function markBuilderDirty() {
 }
 
 async function closeBuilder() {
-  if (saving) return;
+  if (saving || coverLoading) return;
   if (builderDirty && !(await saveForm())) return;
   $('#builderDialog').close();
 }
 
+let coverImage = null;
+let coverLoading = false;
+const coverInput = $('#coverImageInput');
+const coverError = $('#coverImageError');
+const coverFormat = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+function setCoverImage(source) {
+  coverImage = source && coverFormat.test(source) ? source : null;
+  const preview = $('#coverImagePreview');
+  preview.hidden = !coverImage;
+  if (coverImage) preview.src = coverImage;
+  else preview.removeAttribute('src');
+  $('#removeCoverImage').hidden = !coverImage;
+  coverInput.value = '';
+}
+
+coverInput.addEventListener('change', async () => {
+  const file = coverInput.files[0];
+  if (!file || coverLoading) return;
+  coverError.textContent = '';
+  const invalidMessage = translate('اختر صورة JPG أو PNG أو WebP لا تتجاوز 512 كيلوبايت.');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || !file.size || file.size > 524288) {
+    coverInput.value = '';
+    coverError.textContent = invalidMessage;
+    return;
+  }
+  coverLoading = true;
+  coverInput.disabled = true;
+  $('#removeCoverImage').disabled = true;
+  try {
+    const { type, base64 } = await readAttachment(file);
+    const source = `data:${type};base64,${base64}`;
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    setCoverImage(source);
+    markBuilderDirty();
+  } catch {
+    coverInput.value = '';
+    coverError.textContent = invalidMessage;
+  } finally {
+    coverLoading = false;
+    coverInput.disabled = false;
+    $('#removeCoverImage').disabled = false;
+  }
+});
+
+$('#removeCoverImage').addEventListener('click', () => {
+  setCoverImage(null);
+  coverError.textContent = '';
+  markBuilderDirty();
+});
+
 function openBuilder(id = null, title = null, template = null) {
+  if (!canInWorkspace(id ? 'edit' : 'create')) return;
   const savedForm = cloudForms.find(form => form.id === id);
   editing = id;
   builderDirty = false;
@@ -235,6 +333,8 @@ function openBuilder(id = null, title = null, template = null) {
   $('#formTitle').value = savedForm?.title || title || translate('نموذج بلا عنوان');
   $('#welcomeTitle').value = savedForm?.welcome ?? '';
   $('#welcomeDesc').value = savedForm?.desc ?? '';
+  setCoverImage(savedForm?.cover_image);
+  coverError.textContent = '';
   showFormAvailability(savedForm?.closes_at);
   $('#allowMultipleResponses').checked = savedForm?.allow_multiple_responses !== false;
   renderQuestions();
@@ -319,7 +419,8 @@ $('#questions').addEventListener('click', event => {
 });
 function typeName(t){return({text:translate('إجابة قصيرة'),long:translate('إجابة طويلة'),choice:translate('اختيار متعدد'),rating:translate('تقييم'),email:translate('بريد إلكتروني'),date:translate('تاريخ'),file:translate('رفع مرفق')})[t]}
 async function saveForm(publish = false) {
-  if (saving || !account) return false;
+  if (saving || coverLoading || !account) return false;
+  if (!canInWorkspace(editing ? 'edit' : 'create')) return false;
   const existing = cloudForms.find(form => form.id === editing);
   let closesAt = null;
   if (availability.value === 'scheduled') {
@@ -339,6 +440,7 @@ async function saveForm(publish = false) {
   }
   const record = {
     id: editing ?? crypto.randomUUID(),
+    owner_id: workspaceOwner(),
     title: $('#formTitle').value.trim() || translate('نموذج بلا عنوان'),
     welcome: $('#welcomeTitle').value,
     description: $('#welcomeDesc').value,
@@ -348,6 +450,7 @@ async function saveForm(publish = false) {
     updated_at: new Date().toISOString(),
   };
   const allowMultiple = $('#allowMultipleResponses').checked;
+  if (coverImage || existing?.cover_image) record.cover_image = coverImage;
   if (!allowMultiple || existing?.allow_multiple_responses === false) record.allow_multiple_responses = allowMultiple;
   saving = true;
   setBuilderSaveStatus('saving');
@@ -357,16 +460,26 @@ async function saveForm(publish = false) {
   body.inert = true;
   controls.forEach(control => { control.disabled = true; });
   try {
-    let { error } = await backend.from('forma_forms').upsert(record);
+    const writeRecord = () => {
+      const table = backend.from('forma_forms');
+      return editing
+        ? table.update(record).eq('id', record.id).eq('owner_id', record.owner_id).select('id').single()
+        : table.insert(record).select('id').single();
+    };
+    let { error } = await writeRecord();
     if (isMissingClosingColumn(error)) {
       if (closesAt !== null) {
         toast(translate('فعّل تحديث مواعيد الإغلاق في Supabase، أو اختر مفتوح دائمًا.'));
         return false;
       }
       delete record.closes_at;
-      ({ error } = await backend.from('forma_forms').upsert(record));
+      ({ error } = await writeRecord());
     }
     if (error) {
+      if (isMissingFormColumn(error, 'cover_image')) {
+        toast(translate('فعّل تحديث صورة الغلاف في Supabase أولًا.'));
+        return false;
+      }
       if (isMissingFormColumn(error, 'allow_multiple_responses')) {
         toast(translate('فعّل تحديث حدود الردود في Supabase أولًا.'));
         return false;
@@ -409,16 +522,18 @@ function reportDatabaseError(error) {
 }
 
 async function loadForms() {
+  const ownerId = workspaceOwner();
   const { data, error } = await backend.from('forma_forms')
     .select('*,forma_responses(count)')
-    .eq('owner_id', account.id).order('updated_at', { ascending: false });
+    .eq('owner_id', ownerId).order('updated_at', { ascending: false });
+  if (ownerId !== workspaceOwner()) return;
   if (error) return reportDatabaseError(error);
   cloudForms = data.map(form => ({
     ...form,
     desc: form.description,
     responses: form.forma_responses?.[0]?.count ?? 0,
   }));
-  renderDashboard();
+  if ($('.side-links [data-tab="forms"]').classList.contains('active')) renderDashboard();
 }
 
 function encodeFormId(id) {
@@ -453,8 +568,12 @@ let sharedForm = null;
 
 async function openSharedForm(id) {
   const fields = 'id,title,welcome,description,questions';
-  const read = columns => backend.from('forma_forms').select(columns)
+  const query = columns => backend.from('forma_forms').select(columns)
     .eq('id', id).eq('published', true).maybeSingle();
+  async function read(columns) {
+    const result = await query(`${columns},cover_image`);
+    return isMissingFormColumn(result.error, 'cover_image') ? query(columns) : result;
+  }
   let { data, error } = await read(`${fields},closes_at,allow_multiple_responses`);
   if (isMissingFormColumn(error, 'allow_multiple_responses')) ({ data, error } = await read(`${fields},closes_at`));
   if (isMissingClosingColumn(error)) {
@@ -486,11 +605,13 @@ function preview(id = null) {
     title: $('#formTitle').value,
     welcome: $('#welcomeTitle').value,
     desc: $('#welcomeDesc').value,
+    cover_image: coverImage,
     questions,
   };
   const container = sharedForm ? $('#sharedFormContent') : $('#livePreview');
   container.innerHTML = `
     <form class="preview-live ${sharedForm ? 'shared-survey' : ''}" aria-labelledby="surveyTitle">
+      ${form.cover_image && coverFormat.test(form.cover_image) ? `<img class="survey-cover" src="${escapeHtml(form.cover_image)}" alt="">` : ''}
       <header class="survey-heading">
         <h1 id="surveyTitle" dir="auto">${escapeHtml(form.title)}</h1>
         ${form.welcome && form.welcome.trim() !== form.title.trim() ? `<h2 dir="auto">${escapeHtml(form.welcome)}</h2>` : ''}
@@ -533,7 +654,7 @@ function fieldFor(question) {
   return `<input type="${type}" ${attributes}>`;
 }
 function escapeHtml(s=''){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.add){markBuilderDirty();questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.add){markBuilderDirty();questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
 
 const subscriptionPlans = [
   { name: 'بداية', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },
@@ -597,12 +718,136 @@ function showSettings() {
     </section>`;
 }
 
+function teamPermissionFields(selected = []) {
+  return `<fieldset class="team-permissions">
+    <legend>${translate('الصلاحيات')}</legend>
+    <label><input type="checkbox" data-all-permissions ${selected.length === Object.keys(teamPermissions).length ? 'checked' : ''}> ${translate('كل الصلاحيات')}</label>
+    ${Object.entries(teamPermissions).map(([value, label]) => `
+      <label><input type="checkbox" name="permission" value="${value}" ${selected.includes(value) ? 'checked' : ''}> ${translate(label)}</label>
+    `).join('')}
+  </fieldset>`;
+}
+
+async function showUsers() {
+  if (teamWorkspace) return;
+  const dashboard = $('#dashboard');
+  dashboard.innerHTML = `
+    <h2>${translate('المستخدمون')}</h2>
+    <div class="team-grid">
+      <form class="settings-card team-user-form" data-team-user-form>
+        <h3>${translate('إضافة مستخدم')}</h3>
+        <p>${translate('أضف البريد الذي يستخدمه زميلك في FORMA. تظهر له مساحة العمل بعد التحقق من بريده وتسجيل الدخول.')}</p>
+        <label>${translate('البريد الإلكتروني')}<input type="email" name="email" required maxlength="254" autocomplete="off"></label>
+        ${teamPermissionFields()}
+        <button class="btn primary" type="submit">${translate('إضافة مستخدم')}</button>
+        <p class="team-status" role="status"></p>
+      </form>
+      <section class="settings-card">
+        <h3>${translate('مستخدمو مساحة العمل')}</h3>
+        <div id="teamUserList" aria-busy="true"></div>
+      </section>
+    </div>`;
+  const list = $('#teamUserList');
+  const { data, error } = await backend.from('forma_team_users')
+    .select('email,permissions').eq('owner_id', account.id).order('email');
+  if (!list.isConnected) return;
+  list.removeAttribute('aria-busy');
+  if (error) {
+    list.textContent = translate('تعذّر تحميل المستخدمين. تأكد من تطبيق تحديث المستخدمين في Supabase.');
+    return;
+  }
+  list.innerHTML = data.length ? data.map(member => `
+    <details class="team-member">
+      <summary><bdi>${escapeHtml(member.email)}</bdi></summary>
+      <form class="team-user-form" data-team-user-form data-edit-email="${escapeHtml(member.email)}">
+        ${teamPermissionFields(member.permissions)}
+        <div class="form-actions">
+          <button class="btn primary" type="submit">${translate('حفظ')}</button>
+          <button type="button" class="btn soft" data-revoke-team-access>${translate('إزالة الوصول')}</button>
+        </div>
+        <p class="team-status" role="status"></p>
+      </form>
+    </details>`).join('') : `<p>${translate('لا يوجد مستخدمون مضافون بعد.')}</p>`;
+}
+
+$('#dashboard').addEventListener('change', event => {
+  const fieldset = event.target.closest('.team-permissions');
+  if (!fieldset) return;
+  const all = $('[data-all-permissions]', fieldset);
+  const items = [...fieldset.querySelectorAll('[name="permission"]')];
+  if (event.target === all) items.forEach(item => { item.checked = all.checked; });
+  const count = items.filter(item => item.checked).length;
+  all.checked = count === items.length;
+  all.indeterminate = count > 0 && count < items.length;
+});
+
+$('#dashboard').addEventListener('submit', async event => {
+  const form = event.target.closest('[data-team-user-form]');
+  if (!form) return;
+  event.preventDefault();
+  if (teamWorkspace) return;
+  const data = new FormData(form);
+  const email = (form.dataset.editEmail ?? data.get('email')).trim().toLowerCase();
+  const status = $('.team-status', form);
+  const submit = $('button[type="submit"]', form);
+  if (!email || submit.disabled) return;
+  if (email === account.email.toLowerCase()) {
+    status.textContent = translate('هذا هو بريد حسابك الحالي.');
+    return;
+  }
+  submit.disabled = true;
+  const member = { owner_id: account.id, email, workspace_name: user().name.slice(0, 150), permissions: data.getAll('permission') };
+  try {
+    const result = form.dataset.editEmail
+      ? await backend.from('forma_team_users').update({ permissions: member.permissions })
+        .eq('owner_id', account.id).eq('email', email)
+      : await backend.from('forma_team_users').insert(member);
+    if (result.error) {
+      status.textContent = translate(result.error.code === '23505'
+        ? 'هذا المستخدم مضاف بالفعل.'
+        : 'تعذّر حفظ المستخدم. تأكد من تطبيق تحديث المستخدمين في Supabase.');
+    } else {
+      toast(translate('تم حفظ صلاحيات المستخدم.'));
+      if (form.isConnected) await showUsers();
+    }
+  } catch (error) {
+    console.error(error);
+    status.textContent = translate('تعذّر حفظ المستخدم. تأكد من تطبيق تحديث المستخدمين في Supabase.');
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+$('#dashboard').addEventListener('click', async event => {
+  const button = event.target.closest('[data-revoke-team-access]');
+  if (!button || button.disabled || teamWorkspace) return;
+  const form = button.closest('[data-team-user-form]');
+  if (button.dataset.confirm !== 'true') {
+    button.dataset.confirm = 'true';
+    button.textContent = translate('تأكيد إزالة الوصول');
+    return;
+  }
+  button.disabled = true;
+  try {
+    const { error } = await backend.from('forma_team_users').delete()
+      .eq('owner_id', account.id).eq('email', form.dataset.editEmail);
+    if (error) throw error;
+    if (form.isConnected) await showUsers();
+  } catch (error) {
+    reportDatabaseError(error);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 async function showResponses() {
+  if (!canInWorkspace('responses')) return;
   const dashboard = $('#dashboard');
   dashboard.innerHTML = `<h2>${translate('الردود')}</h2><div class="response-list" aria-busy="true"></div>`;
   const list = $('.response-list', dashboard);
   const { data, error } = await backend.from('forma_responses')
-    .select('*,forma_forms(title,welcome,description,questions)')
+    .select('*,forma_forms!inner(title,welcome,description,questions)')
+    .eq('forma_forms.owner_id', workspaceOwner())
     .order('submitted_at', { ascending: false });
   if (list.isConnected) list.removeAttribute('aria-busy');
   if (error) return reportDatabaseError(error);
@@ -762,6 +1007,7 @@ $('#authForm').addEventListener('submit', async event => {
   }
 });
 $('#builderDialog').addEventListener('input', event => {
+  if (event.target === coverInput) return;
   markBuilderDirty();
   const { qTitle, choiceQuestion, choiceIndex, qRequired } = event.target.dataset;
   const question = questions.find(item => String(item.id) === (qTitle ?? choiceQuestion ?? qRequired));

@@ -156,8 +156,29 @@ body:has(#appView:not(.hidden)) .sidebar {
 .preview-body .rating span { margin:0; font-size:.875rem; }
 @media(max-width:800px) { .builder-head .btn.soft[data-action="saveDraft"] { display:inline-block; } }
 .file-hint { display:block; margin-block-start:.45rem; color:var(--muted); }
-.workspace-switch:not([hidden]) { display:grid; gap:.4rem; margin-block:.8rem; }
-.workspace-switch select { min-width:0; width:100%; padding:.45rem; font:inherit; border:1px solid var(--line); border-radius:8px; }
+.workspace-switch:not([hidden]) {
+  position:relative; display:grid; gap:.5rem; margin-block:1.25rem .35rem;
+  padding:.7rem; background:#f5f3ff; border:1px solid #e8e2ff; border-radius:13px;
+  color:#544878; font-size:.875rem; font-weight:700;
+}
+.workspace-switch select {
+  appearance:none; min-width:0; width:100%; min-height:2.75rem;
+  padding:.55rem .7rem; padding-inline-end:2rem;
+  font:inherit; color:var(--ink); background:#fff;
+  border:1px solid #ded7f6; border-radius:9px; cursor:pointer; text-overflow:ellipsis;
+}
+.workspace-switch::after {
+  content:""; position:absolute; inset-inline-end:1.45rem; inset-block-end:1.93rem;
+  width:.45rem; height:.45rem; border:solid #6557c8; border-width:0 2px 2px 0;
+  transform:rotate(45deg); pointer-events:none;
+}
+.workspace-switch select:focus-visible { outline:2px solid var(--purple); outline-offset:2px; }
+.app-login-enter { animation:forma-login-enter .45s ease-out; }
+@keyframes forma-login-enter {
+  from { opacity:0; filter:blur(10px); transform:translateY(5px); }
+  to { opacity:1; filter:blur(0); transform:translateY(0); }
+}
+@media(prefers-reduced-motion:reduce) { .app-login-enter { animation:none; } }
 .no-team-create :is([data-action="newForm"],[data-tab="templatesApp"]),
 .no-team-edit [data-edit], .no-team-delete [data-delete-form], .no-team-responses [data-tab="responses"],
 .team-workspace [data-tab="users"] { display:none!important; }

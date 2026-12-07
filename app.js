@@ -30,7 +30,24 @@ function showAuthError(error) {
   status.textContent = translate('تعذر تسجيل الدخول أو إنشاء الحساب.');
 }
 function showAuth(mode='signup'){authMode=mode;const signup=mode==='signup';$('#authTitle').textContent=signup?translate('أنشئ حسابك'):translate('مرحباً بعودتك');$('#authDesc').textContent=signup?translate('وابدأ في إنشاء نماذج أفضل اليوم'):translate('سجّل الدخول للوصول إلى نماذجك');$('#nameField').style.display=signup?'block':'none';$('#authSubmit').textContent=signup?translate('إنشاء حساب'):translate('تسجيل الدخول');$('#authSwitch').innerHTML=signup?`${translate("لديك حساب؟")} <button data-auth-mode="login">${translate("سجّل الدخول")}</button>`:`${translate("ليس لديك حساب؟")} <button data-auth-mode="signup">${translate("أنشئ حساباً")}</button>`;$('#authDialog').showModal()}
-function enterApp(){const u=user();if(!u)return showAuth();$('#homeView').classList.add('hidden');$('.nav').classList.add('hidden');$('#appView').classList.remove('hidden');const first=(u.name||translate('مستخدم')).split(' ')[0];$('#userName').textContent=u.name||translate('مستخدم FORMA');$('#userEmail').textContent=u.email;$('#helloName').textContent=first;$('#avatar').textContent=first[0];renderDashboard();loadWorkspaces().catch(console.error)}
+function enterApp({ animate = false } = {}) {
+  const profile = user();
+  if (!profile) return showAuth();
+
+  $('#homeView').classList.add('hidden');
+  $('.nav').classList.add('hidden');
+  const app = $('#appView');
+  app.classList.toggle('app-login-enter', animate);
+  app.classList.remove('hidden');
+
+  const firstName = (profile.name || translate('مستخدم')).split(' ')[0];
+  $('#userName').textContent = profile.name || translate('مستخدم FORMA');
+  $('#userEmail').textContent = profile.email;
+  $('#helloName').textContent = firstName;
+  $('#avatar').textContent = firstName[0];
+  renderDashboard();
+  loadWorkspaces().catch(console.error);
+}
 
 const teamPermissions = {
   create: 'إنشاء النماذج',
@@ -998,7 +1015,7 @@ $('#authForm').addEventListener('submit', async event => {
     account = data.session.user;
     event.target.reset();
     $('#authDialog').close();
-    enterApp();
+    enterApp({ animate: true });
     await loadForms();
   } catch (error) {
     showAuthError(error);

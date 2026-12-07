@@ -164,8 +164,101 @@ function showSupport() {
         <button type="submit" class="btn primary">${translate('إرسال الرسالة')}</button>
         <p class="support-status" role="status"></p>
       </form>
+      <section class="settings-card support-history">
+        <h3>${translate('رسائلي وردود الدعم')}</h3>
+        <div id="supportHistory"></div>
+      </section>
     </section>`;
+  loadSupportHistory().catch(reportDatabaseError);
 }
+
+const supportDateFormat = () => new Intl.DateTimeFormat(locale, {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh',
+});
+
+function renderSupportReplies(replies) {
+  const date = supportDateFormat();
+  return [...replies].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
+    .map(reply => `<article class="support-reply">
+      <header><strong>${translate('رد إدارة FORMA')}</strong><time>${date.format(new Date(reply.created_at))}</time></header>
+      <p dir="auto">${escapeHtml(reply.body)}</p>
+    </article>`).join('');
+}
+
+async function loadSupportHistory(page = 0) {
+  const history = $('#supportHistory');
+  if (!history || platformAccess) return;
+  history.setAttribute('aria-busy', 'true');
+  const pageSize = 20;
+  const { data, error } = await backend.from('forma_support_messages')
+    .select('id,category,message,created_at,forma_support_replies(id,body,created_at)')
+    .eq('sender_id', account.id)
+    .order('created_at', { ascending: false }).order('id', { ascending: false })
+    .range(page * pageSize, (page + 1) * pageSize);
+  if (!history.isConnected) return;
+  history.removeAttribute('aria-busy');
+  if (error) {
+    history.textContent = translate('تعذّر تحميل رسائل الدعم.');
+    return;
+  }
+  const date = supportDateFormat();
+  history.innerHTML = data.slice(0, pageSize).map(message => `
+    <details class="support-message">
+      <summary><strong>${translate(supportCategories[message.category])}</strong>
+      <time>${date.format(new Date(message.created_at))}</time>
+      <span>${translate(message.forma_support_replies.length ? 'تم الرد' : 'بانتظار رد الدعم')}</span></summary>
+      <p dir="auto">${escapeHtml(message.message)}</p>
+      <div class="support-thread">${renderSupportReplies(message.forma_support_replies)}</div>
+    </details>`).join('') + (data.length ? '' : `<p>${translate('لا توجد رسائل هنا.')}</p>`) + `
+    <div class="support-pagination">
+      ${page > 0 ? `<button class="btn soft" data-support-history-page="${page - 1}">${translate('السابق')}</button>` : ''}
+      ${data.length > pageSize ? `<button class="btn soft" data-support-history-page="${page + 1}">${translate('التالي')}</button>` : ''}
+    </div>`;
+}
+
+$('#dashboard').addEventListener('click', event => {
+  const button = event.target.closest('[data-support-history-page]');
+  if (button) loadSupportHistory(Number(button.dataset.supportHistoryPage)).catch(reportDatabaseError);
+});
+
+$('#dashboard').addEventListener('submit', async event => {
+  const form = event.target;
+  if (!form.matches('[data-support-reply-form]')) return;
+  event.preventDefault();
+  if (!platformAccess) return;
+  const field = form.elements.reply;
+  const button = $('button[type="submit"]', form);
+  const status = $('.support-status', form);
+  const body = field.value.trim();
+  if (!body || button.disabled) {
+    if (!body) {
+      status.dataset.state = 'error';
+      status.textContent = translate('اكتب رسالتك قبل الإرسال.');
+      field.focus();
+    }
+    return;
+  }
+  button.disabled = true;
+  status.dataset.state = 'pending';
+  status.textContent = translate('جارٍ إرسال الرسالة…');
+  try {
+    const { data, error } = await backend.from('forma_support_replies')
+      .insert({ message_id: form.dataset.supportReplyForm, body })
+      .select('id,body,created_at').single();
+    if (error) throw error;
+    const card = form.closest('.support-message');
+    $('.support-thread', card).insertAdjacentHTML('beforeend', renderSupportReplies([data]));
+    if (field.value.trim() === body) field.value = '';
+    status.dataset.state = 'success';
+    status.textContent = translate('تم إرسال الرد إلى حساب العميل.');
+  } catch (error) {
+    console.error(error);
+    status.dataset.state = 'error';
+    status.textContent = translate('تعذّر إرسال الرسالة. حاول مرة أخرى.');
+  } finally {
+    button.disabled = false;
+  }
+});
 
 $('#dashboard').addEventListener('submit', async event => {
   const form = event.target;
@@ -194,6 +287,7 @@ $('#dashboard').addEventListener('submit', async event => {
     if (form.elements.message.value.trim() === message) form.elements.message.value = '';
     status.dataset.state = 'success';
     status.textContent = translate('وصلت رسالتك إلى إدارة FORMA.');
+    loadSupportHistory().catch(reportDatabaseError);
   } catch (error) {
     console.error(error);
     status.dataset.state = 'error';
@@ -243,7 +337,7 @@ async function loadSupportInbox(inbox, page) {
   for (const button of list.querySelectorAll('button')) button.disabled = true;
   try {
     const { data, error } = await backend.from('forma_support_messages')
-      .select('id,sender_email,category,message,created_at,read_at')
+      .select('id,sender_email,category,message,created_at,read_at,forma_support_replies(id,body,created_at)')
       .order('created_at', { ascending: false }).order('id', { ascending: false })
       .range(page * pageSize, (page + 1) * pageSize);
     if (error) throw error;
@@ -257,6 +351,12 @@ async function loadSupportInbox(inbox, page) {
           <span class="support-read-state">${translate(message.read_at ? 'مقروءة' : 'جديدة')}</span>
         </summary>
         <p dir="auto">${escapeHtml(message.message)}</p>
+        <div class="support-thread">${renderSupportReplies(message.forma_support_replies)}</div>
+        <form class="support-form support-reply-form" data-support-reply-form="${escapeHtml(message.id)}">
+          <label>${translate('اكتب ردًا للعميل')}<textarea name="reply" rows="3" maxlength="3000" required></textarea></label>
+          <button class="btn primary" type="submit">${translate('إرسال الرد')}</button>
+          <p class="support-status" role="status"></p>
+        </form>
         ${message.read_at ? '' : `<button type="button" class="btn soft" data-support-read="${escapeHtml(message.id)}">${translate('تحديد كمقروءة')}</button>`}
       </details>`
     ).join('') + (data.length ? '' : `<p>${translate('لا توجد رسائل هنا.')}</p>`) + `
@@ -315,7 +415,51 @@ $('#workspaceSelect').addEventListener('change', async event => {
   renderDashboard();
   await loadForms();
 });
-function renderDashboard(filter=''){const forms=cloudForms.filter(f=>f.title.includes(filter));const responses=forms.reduce((n,f)=>n+(f.responses||0),0);$('#dashboard').innerHTML=`<div class="stats"><div class="stat"><small>${translate("إجمالي النماذج")}</small><strong>${forms.length}</strong></div><div class="stat"><small>${translate("الردود")}</small><strong>${responses}</strong></div><div class="stat"><small>${translate("معدل الإكمال")}</small><strong>${responses?'84%':'—'}</strong></div></div><div class="forms-head"><h3>${translate("نماذجي")}</h3><button class="btn primary" data-action="newForm">${translate("＋ نموذج جديد")}</button></div>${forms.length?`<div class="forms-grid">${forms.map(f=>`<article class="form-card"><div class="form-cover"></div><h3>${escapeHtml(f.title)}</h3><p>${f.published?translate('منشور'):translate('مسودة')} · ${f.questions.length} ${translate('سؤال')} · ${f.responses||0} ${translate('رد')}</p><div class="form-actions"><button data-edit="${f.id}">${translate("تعديل")}</button><button data-preview="${f.id}">${translate("معاينة")}</button><button data-copy="${f.id}">${translate("نسخ الرابط")}</button><button data-copy-short="${f.id}">${translate("نسخ رابط مختصر")}</button><button class="delete-form" data-delete-form="${f.id}">${translate("حذف")}</button></div></article>`).join('')}</div>`:`<div class="empty"><i></i><h3>${translate("أنشئ أول نموذج لك")}</h3><p>${translate("ابدأ من صفحة فارغة أو استخدم أحد القوالب الجاهزة.")}</p><button class="btn primary" data-action="newForm">${translate("إنشاء نموذج")}</button></div>`}`}
+function renderDashboard(filter = '') {
+  const normalizedFilter = filter.trim().toLocaleLowerCase(locale);
+  const forms = cloudForms.filter(form => form.title.toLocaleLowerCase(locale).includes(normalizedFilter))
+    .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+  const count = new Intl.NumberFormat(locale);
+  const responses = cloudForms.reduce((sum, form) => sum + (form.responses || 0), 0);
+  const stats = [
+    ['إجمالي النماذج', cloudForms.length],
+    ['النماذج المنشورة', cloudForms.filter(form => form.published).length],
+    ['إجمالي الردود', responses],
+  ].filter(([label]) => label !== 'إجمالي الردود' || canInWorkspace('responses'));
+
+  $('#dashboard').innerHTML = `
+    <section class="forms-dashboard">
+      <section class="new-form-section">
+        <h2>${translate('ابدأ نموذجًا جديدًا')}</h2>
+        <button class="new-form-tile" data-action="newForm"><span aria-hidden="true">+</span>${translate('نموذج فارغ')}</button>
+      </section>
+      <header class="forms-head recent-forms-head">
+        <h2>${translate('أحدث النماذج')}</h2>
+        <ul class="forms-counts">${stats.map(([label, value]) => `
+          <li>${translate(label)} <strong>${count.format(value)}</strong></li>`
+        ).join('')}</ul>
+      </header>
+      ${forms.length ? `<div class="forms-grid">${forms.map(form => {
+        const closed = form.closes_at && new Date(form.closes_at) <= new Date();
+        const state = !form.published ? 'مسودة' : closed ? 'مغلق' : 'منشور';
+        return `<article class="form-card dashboard-form">
+          <button type="button" class="dashboard-thumbnail" data-preview="${form.id}" aria-label="${translate('معاينة')} · ${escapeHtml(form.title)}">
+            ${form.cover_image && coverFormat.test(form.cover_image)
+              ? `<img src="${escapeHtml(form.cover_image)}" alt="" loading="lazy">`
+              : '<span class="thumbnail-paper" aria-hidden="true"><i></i><i></i><i></i></span>'}
+          </button>
+          <header><h3 dir="auto">${escapeHtml(form.title)}</h3><span class="form-state ${form.published && !closed ? 'is-open' : ''}">${translate(state)}</span></header>
+          <p>${count.format(form.questions.length)} ${translate('سؤال')}${canInWorkspace('responses') ? ` · ${count.format(form.responses || 0)} ${translate('رد')}` : ''}</p>
+          <div class="form-actions">
+            <button data-edit="${form.id}">${translate('تعديل')}</button>
+            <button data-preview="${form.id}">${translate('معاينة')}</button>
+            ${form.published ? `<button data-copy="${form.id}">${translate('نسخ الرابط')}</button><button data-copy-short="${form.id}">${translate('نسخ رابط مختصر')}</button>` : ''}
+            <button class="delete-form" data-delete-form="${form.id}">${translate('حذف')}</button>
+          </div>
+        </article>`;
+      }).join('')}</div>` : `<div class="empty"><p>${translate(normalizedFilter ? 'لا توجد نتائج مطابقة.' : 'لا توجد نماذج بعد.')}</p></div>`}
+    </section>`;
+}
 
 const deleteDialog = $('#deleteFormDialog');
 const deleteConfirm = $('#deleteFormConfirm');
@@ -571,6 +715,7 @@ function openBuilder(id = null, title = null, template = null) {
   setBuilderSaveStatus(savedForm ? 'saved' : 'unsaved');
   questions = savedForm ? structuredClone(savedForm.questions ?? []) : templateQuestions(template);
   $('#formTitle').value = savedForm?.title || title || translate('نموذج بلا عنوان');
+  $('#builderCanvasTitle').textContent = $('#formTitle').value;
   $('#welcomeTitle').value = savedForm?.welcome ?? '';
   $('#welcomeDesc').value = savedForm?.desc ?? '';
   setCoverImage(savedForm?.cover_image);
@@ -578,7 +723,47 @@ function openBuilder(id = null, title = null, template = null) {
   showFormAvailability(savedForm?.closes_at);
   $('#allowMultipleResponses').checked = savedForm?.allow_multiple_responses !== false;
   renderQuestions();
+  selectBuilderPanel('questions');
   $('#builderDialog').showModal();
+}
+
+function selectBuilderPanel(panel) {
+  $('.builder-body').dataset.builderPanel = panel;
+  for (const button of $$('.builder-tabs button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.builderTab === panel));
+  }
+  $('#builderQuestionsPane').hidden = panel !== 'questions';
+  $('#builderResponsesPane').hidden = panel !== 'responses';
+  $('#builderSettingsPane').hidden = panel !== 'settings';
+}
+
+$('.builder-tabs').addEventListener('click', event => {
+  const button = event.target.closest('[data-builder-tab]');
+  if (!button || saving || coverLoading) return;
+  selectBuilderPanel(button.dataset.builderTab);
+  if (button.dataset.builderTab === 'responses') loadBuilderResponses().catch(reportDatabaseError);
+});
+
+async function loadBuilderResponses() {
+  const list = $('#builderResponsesList');
+  const formId = editing;
+  if (!formId || !canInWorkspace('responses')) {
+    list.textContent = translate(formId ? 'لا تملك صلاحية عرض الردود.' : 'احفظ النموذج أولًا لعرض ردوده.');
+    return;
+  }
+  list.textContent = translate('جارٍ تحميل الردود…');
+  const { data, error } = await backend.from('forma_responses')
+    .select('*,forma_forms(title,welcome,description,questions)')
+    .eq('form_id', formId).order('submitted_at', { ascending: false }).limit(50);
+  if (editing !== formId) return;
+  if (error) {
+    list.textContent = translate('تعذّر تحميل الردود.');
+    return;
+  }
+  list.innerHTML = data.length
+    ? (data.length === 50 ? `<p>${translate('عرض أحدث 50 ردًا')}</p>` : '') +
+      data.map((response, index) => renderResponse(response, data.length - index)).join('')
+    : `<p>${translate('لا توجد ردود جديدة بعد')}</p>`;
 }
 
 function requestFormName(suggestedTitle = '', template = null) {
@@ -1160,7 +1345,7 @@ function responseAttachment(responseId, questionId, value, label) {
     data-attachment-question="${escapeHtml(String(questionId))}">${translate('تنزيل المرفق')} · <bdi>${escapeHtml(value.attachment_name)}</bdi></button>`;
 }
 
-$('#dashboard').addEventListener('click', async event => {
+document.addEventListener('click', async event => {
   const button = event.target.closest('[data-attachment-response]');
   if (!button || button.disabled) return;
   button.disabled = true;
@@ -1249,6 +1434,7 @@ $('#authForm').addEventListener('submit', async event => {
 });
 $('#builderDialog').addEventListener('input', event => {
   if (event.target === coverInput) return;
+  if (event.target.id === 'formTitle') $('#builderCanvasTitle').textContent = event.target.value;
   markBuilderDirty();
   const { qTitle, choiceQuestion, choiceIndex, qRequired } = event.target.dataset;
   const question = questions.find(item => String(item.id) === (qTitle ?? choiceQuestion ?? qRequired));

@@ -95,6 +95,7 @@ async function showPlatformDashboard() {
   panel.removeAttribute('aria-busy');
   if (error || !data?.daily?.length) {
     panel.innerHTML = `<h2>${translate('إدارة المنصة')}</h2><p role="alert">${translate('تعذّر تحميل مؤشرات المنصة.')}</p><button class="btn soft" data-refresh-platform>${translate('تحديث المؤشرات')}</button>`;
+    mountSupportInbox(panel);
     return;
   }
   const count = new Intl.NumberFormat(locale);
@@ -140,11 +141,133 @@ async function showPlatformDashboard() {
     }
     renderPlatformChart(data.daily, platformMetric);
   });
+  mountSupportInbox(panel);
 }
 
 $('#dashboard').addEventListener('click', event => {
   if (event.target.closest('[data-refresh-platform]')) showPlatformDashboard().catch(reportDatabaseError);
 });
+
+const supportCategories = { support: 'دعم فني', feedback: 'ملاحظة أو اقتراح' };
+
+function showSupport() {
+  $('#dashboard').innerHTML = `
+    <section class="support-view">
+      <h2>${translate('الدعم والملاحظات')}</h2>
+      <form id="supportForm" class="settings-card support-form">
+        <label>${translate('نوع الرسالة')}<select name="category">
+          ${Object.entries(supportCategories).map(([type, label]) => `<option value="${type}">${translate(label)}</option>`).join('')}
+        </select></label>
+        <label>${translate('رسالتك')}<textarea name="message" required maxlength="3000" rows="6"></textarea></label>
+        <button type="submit" class="btn primary">${translate('إرسال الرسالة')}</button>
+        <p class="support-status" role="status"></p>
+      </form>
+    </section>`;
+}
+
+$('#dashboard').addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'supportForm') return;
+  event.preventDefault();
+  const button = $('button[type="submit"]', form);
+  if (button.disabled) return;
+  const message = form.elements.message.value.trim();
+  const status = $('.support-status', form);
+  if (!message) {
+    status.dataset.state = 'error';
+    status.textContent = translate('اكتب رسالتك قبل الإرسال.');
+    form.elements.message.focus();
+    return;
+  }
+  button.disabled = true;
+  status.dataset.state = 'pending';
+  status.textContent = translate('جارٍ إرسال الرسالة…');
+  try {
+    const { error } = await backend.from('forma_support_messages').insert({
+      category: form.elements.category.value,
+      message,
+    });
+    if (error) throw error;
+    if (form.elements.message.value.trim() === message) form.elements.message.value = '';
+    status.dataset.state = 'success';
+    status.textContent = translate('وصلت رسالتك إلى إدارة FORMA.');
+  } catch (error) {
+    console.error(error);
+    status.dataset.state = 'error';
+    status.textContent = translate('تعذّر إرسال الرسالة. حاول مرة أخرى.');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function mountSupportInbox(panel) {
+  const inbox = document.createElement('section');
+  inbox.className = 'support-inbox';
+  inbox.innerHTML = `<h3>${translate('صندوق رسائل الدعم والملاحظات')}</h3><div class="support-inbox-list"></div>`;
+  panel.append(inbox);
+  loadSupportInbox(inbox, 0);
+  inbox.addEventListener('click', async event => {
+    const pageButton = event.target.closest('[data-support-page]');
+    if (pageButton) {
+      await loadSupportInbox(inbox, Number(pageButton.dataset.supportPage));
+      $('.support-inbox-list', inbox)?.focus();
+      return;
+    }
+    const mark = event.target.closest('[data-support-read]');
+    if (!mark || mark.disabled) return;
+    mark.disabled = true;
+    try {
+      const { error } = await backend.from('forma_support_messages').update({ read_at: new Date().toISOString() })
+        .eq('id', mark.dataset.supportRead).select('id').single();
+      if (error) throw error;
+      const card = mark.closest('.support-message');
+      $('.support-read-state', card).textContent = translate('مقروءة');
+      mark.remove();
+      $('summary', card).focus();
+    } catch (error) {
+      mark.disabled = false;
+      reportDatabaseError(error);
+    }
+  });
+}
+
+async function loadSupportInbox(inbox, page) {
+  if (!platformAccess) return;
+  const list = $('.support-inbox-list', inbox);
+  const pageSize = 20;
+  list.tabIndex = -1;
+  list.setAttribute('aria-busy', 'true');
+  for (const button of list.querySelectorAll('button')) button.disabled = true;
+  try {
+    const { data, error } = await backend.from('forma_support_messages')
+      .select('id,sender_email,category,message,created_at,read_at')
+      .order('created_at', { ascending: false }).order('id', { ascending: false })
+      .range(page * pageSize, (page + 1) * pageSize);
+    if (error) throw error;
+    if (!list.isConnected) return;
+    const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' });
+    list.innerHTML = data.slice(0, pageSize).map(message => `
+      <details class="support-message">
+        <summary><strong>${translate(supportCategories[message.category])}</strong>
+          <bdi>${escapeHtml(message.sender_email)}</bdi>
+          <time>${date.format(new Date(message.created_at))}</time>
+          <span class="support-read-state">${translate(message.read_at ? 'مقروءة' : 'جديدة')}</span>
+        </summary>
+        <p dir="auto">${escapeHtml(message.message)}</p>
+        ${message.read_at ? '' : `<button type="button" class="btn soft" data-support-read="${escapeHtml(message.id)}">${translate('تحديد كمقروءة')}</button>`}
+      </details>`
+    ).join('') + (data.length ? '' : `<p>${translate('لا توجد رسائل هنا.')}</p>`) + `
+      <div class="support-pagination">
+        ${page > 0 ? `<button class="btn soft" data-support-page="${page - 1}">${translate('السابق')}</button>` : ''}
+        ${data.length > pageSize ? `<button class="btn soft" data-support-page="${page + 1}">${translate('التالي')}</button>` : ''}
+      </div>`;
+  } catch (error) {
+    console.error(error);
+    list.innerHTML = `<p role="alert">${translate('تعذّر تحميل رسائل الدعم.')}</p><button class="btn soft" data-support-page="${page}">${translate('إعادة المحاولة')}</button>`;
+  } finally {
+    list.removeAttribute('aria-busy');
+  }
+}
 
 const teamPermissions = {
   create: 'إنشاء النماذج',
@@ -769,7 +892,7 @@ function fieldFor(question) {
   return `<input type="${type}" ${attributes}>`;
 }
 function escapeHtml(s=''){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.add){markBuilderDirty();questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='ownerAdmin')showPlatformDashboard().catch(reportDatabaseError);if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.add){markBuilderDirty();questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='support')showSupport();if(b.dataset.tab==='ownerAdmin')showPlatformDashboard().catch(reportDatabaseError);if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
 
 const subscriptionPlans = [
   { name: 'بداية', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },

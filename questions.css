@@ -189,6 +189,29 @@ body:has(#appView:not(.hidden)) .sidebar {
 .team-member summary { cursor:pointer; overflow-wrap:anywhere; }
 .team-status { color:#a12040!important; margin-block-end:0; }
 .team-status:empty { display:none; }
+.platform-panel { max-width:78rem; margin-inline:auto; }
+.platform-heading { display:flex; justify-content:space-between; align-items:center; gap:.75rem; flex-wrap:wrap; margin-bottom:1.25rem; }
+.platform-heading h2,.platform-trends h3 { margin:0; }
+.platform-heading p,.platform-trends p { margin:.5rem 0 0; color:var(--muted); }
+.platform-kpis,.platform-series { display:grid; gap:.8rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
+.platform-kpis article,.platform-trends { border:1px solid var(--line); background:#fff; border-radius:14px; padding:1.15rem; }
+.platform-kpis h3 { margin:0 0 .5rem; font-size:.95rem; }
+.platform-kpis strong { font-size:2rem; }
+.platform-kpis p { margin:.45rem 0 0; color:var(--muted); font-size:.875rem; }
+.platform-trends { margin-top:1rem; }
+.platform-series { margin-block:1rem; }
+.platform-series button { display:grid; text-align:start; gap:.35rem; color:var(--ink); padding:.8rem; border:1px solid var(--line); background:white; border-radius:10px; }
+.platform-series button[aria-pressed="true"] { border-color:var(--purple); background:var(--soft); }
+.platform-series strong { font-size:1.25rem; }
+.platform-series small { color:var(--muted); }
+.platform-series .trend-up { color:#156548; }
+.platform-series .trend-down { color:#9b2742; }
+.platform-bars { display:grid; grid-template-columns:repeat(30,minmax(0,1fr)); align-items:end; gap:clamp(1px,.5vw,6px); height:9rem; border-bottom:1px solid var(--line); }
+.platform-bars span { min-height:2px; height:var(--bar); background:var(--purple); border-radius:4px 4px 0 0; }
+.platform-chart-axis,.platform-daily dl div { display:flex; justify-content:space-between; gap:.75rem; }
+.platform-chart-axis,.platform-daily { margin-top:.6rem; color:var(--muted); font-size:.875rem; }
+.platform-daily summary { cursor:pointer; }
+.platform-daily dl div { padding:.35rem 0; border-bottom:1px solid var(--line); }
 .cover-editor { display:grid; gap:.5rem; padding-block-end:1rem; }
 .cover-editor small { color:var(--muted); }
 .cover-editor [hidden] { display:none; }

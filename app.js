@@ -47,7 +47,104 @@ function enterApp({ animate = false } = {}) {
   $('#avatar').textContent = firstName[0];
   renderDashboard();
   loadWorkspaces().catch(console.error);
+  loadPlatformAccess().catch(console.error);
 }
+
+let platformAccess = false;
+let platformMetric = 'users';
+const platformSeries = { users: 'التسجيلات الجديدة', forms: 'النماذج الجديدة', responses: 'الردود الجديدة' };
+
+async function loadPlatformAccess() {
+  const { data, error } = await backend.rpc('forma_is_platform_owner');
+  platformAccess = !error && data === true;
+  $('[data-tab="ownerAdmin"]').classList.toggle('hidden', !platformAccess);
+}
+
+function platformMovement(daily, key, trackingStartedAt) {
+  const current = daily.slice(-30).reduce((sum, day) => sum + Number(day[key]), 0);
+  const previous = daily.slice(0, 30).reduce((sum, day) => sum + Number(day[key]), 0);
+  const partial = key === 'forms' && (!trackingStartedAt
+    || new Date(trackingStartedAt) > new Date(daily[0].day + 'T00:00:00+03:00'));
+  return { current, previous, partial, change: previous ? (current - previous) / previous : null };
+}
+
+function renderPlatformChart(daily, key) {
+  const chart = $('#platformChart');
+  const days = daily.slice(-30);
+  const max = Math.max(1, ...days.map(day => Number(day[key])));
+  const count = new Intl.NumberFormat(locale);
+  const date = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', calendar: 'gregory', timeZone: 'UTC' });
+  const label = day => date.format(new Date(day.day + 'T00:00:00Z'));
+  chart.innerHTML = `
+    <div class="platform-bars" aria-hidden="true">${days.map(day =>
+      `<span title="${escapeHtml(label(day))} · ${count.format(day[key])}" style="--bar:${Number(day[key]) / max * 100}%"></span>`
+    ).join('')}</div>
+    <div class="platform-chart-axis" aria-hidden="true"><span>${label(days[0])}</span><span>${label(days.at(-1))}</span></div>
+    <details class="platform-daily"><summary>${translate('عرض القيم اليومية')}</summary>
+      <dl>${days.slice().reverse().map(day => `<div><dt>${label(day)}</dt><dd>${count.format(day[key])}</dd></div>`).join('')}</dl>
+    </details>`;
+}
+
+async function showPlatformDashboard() {
+  if (!platformAccess) return;
+  const dashboard = $('#dashboard');
+  dashboard.innerHTML = `<section class="platform-panel" aria-busy="true"><h2>${translate('إدارة المنصة')}</h2><p role="status">${translate('جارٍ تحميل المؤشرات…')}</p></section>`;
+  const panel = $('.platform-panel', dashboard);
+  const { data, error } = await backend.rpc('forma_platform_metrics');
+  if (!panel.isConnected) return;
+  panel.removeAttribute('aria-busy');
+  if (error || !data?.daily?.length) {
+    panel.innerHTML = `<h2>${translate('إدارة المنصة')}</h2><p role="alert">${translate('تعذّر تحميل مؤشرات المنصة.')}</p><button class="btn soft" data-refresh-platform>${translate('تحديث المؤشرات')}</button>`;
+    return;
+  }
+  const count = new Intl.NumberFormat(locale);
+  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+  const totals = data.totals;
+  const cards = [
+    ['المستخدمون', totals.users, 'الحسابات المؤكدة', totals.verified],
+    ['إجمالي النماذج', totals.forms, 'النماذج المنشورة', totals.published],
+    ['إجمالي الردود', totals.responses, 'نماذج تلقت ردًا', totals.forms_with_responses],
+    ['منشئون نشطون', totals.active_creators, 'آخر 30 يومًا', null],
+  ];
+  panel.innerHTML = `
+    <header class="platform-heading">
+      <div><h2>${translate('إدارة المنصة')}</h2><p>${translate('نظرة عامة على نشاط FORMA')}</p></div>
+      <button class="btn soft" data-refresh-platform>${translate('تحديث المؤشرات')}</button>
+    </header>
+    <div class="platform-kpis">${cards.map(([label, value, sub, subValue]) => `
+      <article><h3>${translate(label)}</h3><strong>${count.format(value)}</strong>
+      <p>${translate(sub)}${subValue == null ? '' : ` · ${count.format(subValue)}`}</p></article>`
+    ).join('')}</div>
+    <section class="platform-trends">
+      <h3>${translate('النمو خلال آخر 30 يومًا')}</h3>
+      <p>${translate('مقارنة بالثلاثين يومًا السابقة · توقيت الرياض')}</p>
+      <div class="platform-series">${Object.entries(platformSeries).map(([key, label]) => {
+        const movement = platformMovement(data.daily, key, data.form_tracking_started_at);
+        const change = movement.partial ? translate('بدأ تتبع إنشاء النماذج مؤخرًا')
+          : movement.change === null ? translate('لا توجد بيانات للمقارنة')
+          : percent.format(movement.change);
+        return `<button type="button" data-platform-metric="${key}" aria-pressed="${key === platformMetric}">
+          <span>${translate(label)}</span><strong>${count.format(movement.current)}</strong>
+          <small class="${movement.partial || movement.change === null ? '' : movement.change < 0 ? 'trend-down' : movement.change > 0 ? 'trend-up' : ''}">${change}</small>
+        </button>`;
+      }).join('')}</div>
+      <div id="platformChart"></div>
+    </section>`;
+  renderPlatformChart(data.daily, platformMetric);
+  $('.platform-series', panel).addEventListener('click', event => {
+    const button = event.target.closest('[data-platform-metric]');
+    if (!button) return;
+    platformMetric = button.dataset.platformMetric;
+    for (const item of button.parentElement.querySelectorAll('button')) {
+      item.setAttribute('aria-pressed', String(item === button));
+    }
+    renderPlatformChart(data.daily, platformMetric);
+  });
+}
+
+$('#dashboard').addEventListener('click', event => {
+  if (event.target.closest('[data-refresh-platform]')) showPlatformDashboard().catch(reportDatabaseError);
+});
 
 const teamPermissions = {
   create: 'إنشاء النماذج',
@@ -494,7 +591,8 @@ async function saveForm(publish = false) {
     }
     if (error) {
       if (isMissingFormColumn(error, 'cover_image')) {
-        toast(translate('فعّل تحديث صورة الغلاف في Supabase أولًا.'));
+        coverError.textContent = translate('فعّل تحديث صورة الغلاف في Supabase أولًا.');
+        coverError.scrollIntoView({ block: 'nearest' });
         return false;
       }
       if (isMissingFormColumn(error, 'allow_multiple_responses')) {
@@ -671,7 +769,7 @@ function fieldFor(question) {
   return `<input type="${type}" ${attributes}>`;
 }
 function escapeHtml(s=''){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.add){markBuilderDirty();questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.add){markBuilderDirty();questions.push({id:Date.now(),type:b.dataset.add,title:translate('اكتب سؤالك هنا')});renderQuestions()}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='ownerAdmin')showPlatformDashboard().catch(reportDatabaseError);if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
 
 const subscriptionPlans = [
   { name: 'بداية', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },

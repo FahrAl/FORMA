@@ -29,7 +29,23 @@ function showAuthError(error) {
   status.dataset.state = 'error';
   status.textContent = translate('تعذر تسجيل الدخول أو إنشاء الحساب.');
 }
-function showAuth(mode='signup'){authMode=mode;const signup=mode==='signup';$('#authTitle').textContent=signup?translate('أنشئ حسابك'):translate('مرحباً بعودتك');$('#authDesc').textContent=signup?translate('وابدأ في إنشاء نماذج أفضل اليوم'):translate('سجّل الدخول للوصول إلى نماذجك');$('#nameField').style.display=signup?'block':'none';$('#authSubmit').textContent=signup?translate('إنشاء حساب'):translate('تسجيل الدخول');$('#authSwitch').innerHTML=signup?`${translate("لديك حساب؟")} <button data-auth-mode="login">${translate("سجّل الدخول")}</button>`:`${translate("ليس لديك حساب؟")} <button data-auth-mode="signup">${translate("أنشئ حساباً")}</button>`;$('#authDialog').showModal()}
+function showAuth(mode = 'signup') {
+  authMode = mode;
+  const signup = mode === 'signup';
+  const status = $('#authStatus');
+  status.textContent = '';
+  delete status.dataset.state;
+  $('#authForm').hidden = false;
+  $('#authTitle').textContent = translate(signup ? 'أنشئ حسابك' : 'مرحباً بعودتك');
+  $('#authDesc').textContent = translate(signup ? 'وابدأ في إنشاء نماذج أفضل اليوم' : 'سجّل الدخول للوصول إلى نماذجك');
+  $('#nameField').style.display = signup ? 'block' : 'none';
+  $('#authPassword').autocomplete = signup ? 'new-password' : 'current-password';
+  $('#authSubmit').textContent = translate(signup ? 'إنشاء حساب' : 'تسجيل الدخول');
+  $('#authSwitch').innerHTML = signup
+    ? `${translate('لديك حساب؟')} <button data-auth-mode="login">${translate('سجّل الدخول')}</button>`
+    : `${translate('ليس لديك حساب؟')} <button data-auth-mode="signup">${translate('أنشئ حساباً')}</button>`;
+  $('#authDialog').showModal();
+}
 function enterApp({ animate = false } = {}) {
   const profile = user();
   if (!profile) return showAuth();
@@ -470,7 +486,7 @@ function renderDashboard(filter = '') {
             ${form.published || canInWorkspace('delete') ? `<details class="form-menu">
               <summary>${translate('المزيد')}</summary>
               <div class="form-menu-content">
-                ${form.published ? `<button type="button" data-copy="${form.id}">${translate('نسخ الرابط')}</button>` : ''}
+                ${form.published ? `<button type="button" data-share-form="${form.id}">${translate('مشاركة النموذج')}</button>` : ''}
                 ${canInWorkspace('delete') ? `<button type="button" class="delete-form" data-delete-form="${form.id}">${translate('حذف النموذج')}</button>` : ''}
               </div>
             </details>` : ''}
@@ -1036,7 +1052,7 @@ async function saveForm(publish = false) {
       ...cloudForms.filter(form => form.id !== record.id),
     ];
     renderDashboard($('#searchForms').value);
-    toast(translate(publish ? 'تم نشر النموذج وأصبح جاهزاً للمشاركة' : 'تم حفظ النموذج'));
+    if (!publish) toast(translate('تم حفظ النموذج'));
     return true;
   } catch (error) {
     reportDatabaseError(error);
@@ -1089,16 +1105,84 @@ function decodeFormId(code) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-async function copyFormLink(id) {
-  if (!cloudForms.find(form => form.id === id)?.published) {
-    toast(translate('انشر النموذج أولاً.'));
-    return;
-  }
+function publishedFormLink(id) {
   const link = new URL(siteUrl);
   link.searchParams.set('f', encodeFormId(id));
-  await navigator.clipboard.writeText(link.href);
-  toast(translate('تم نسخ رابط النموذج'));
+  return link.href;
 }
+
+const shareFormDialog = $('#shareFormDialog');
+const shareLink = $('#shareFormLink');
+const shareStatus = $('#shareFormStatus');
+
+function showFormShare(form, justPublished = false) {
+  $('#shareFormHeading').textContent = translate(justPublished
+    ? 'تم نشر النموذج وأصبح جاهزاً للمشاركة' : 'مشاركة النموذج');
+  $('#shareFormName').textContent = form.title;
+  shareLink.value = publishedFormLink(form.id);
+  shareStatus.textContent = '';
+
+  const qr = qrcode(0, 'M');
+  qr.addData(shareLink.value);
+  qr.make();
+  const canvas = $('#shareFormQr');
+  canvas.setAttribute('aria-label', translate('رمز QR للنموذج'));
+  const scale = 6;
+  const margin = 4;
+  const modules = qr.getModuleCount();
+  canvas.width = canvas.height = (modules + margin * 2) * scale;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = '#000';
+  for (let row = 0; row < modules; row++) {
+    for (let column = 0; column < modules; column++) {
+      if (qr.isDark(row, column)) {
+        context.fillRect((column + margin) * scale, (row + margin) * scale, scale, scale);
+      }
+    }
+  }
+  shareFormDialog.showModal();
+}
+
+async function copyShareLink() {
+  try {
+    await navigator.clipboard.writeText(shareLink.value);
+    shareStatus.textContent = translate('تم نسخ رابط النموذج');
+  } catch {
+    shareLink.focus();
+    shareLink.select();
+    shareStatus.textContent = translate('انسخ الرابط المحدد يدويًا.');
+  }
+}
+
+$('#copyShareForm').addEventListener('click', copyShareLink);
+$('#nativeShareForm').addEventListener('click', async () => {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: $('#shareFormName').textContent, url: shareLink.value });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  await copyShareLink();
+});
+
+document.addEventListener('click', async event => {
+  const publish = event.target.closest('[data-action="publishForm"]');
+  if (publish) {
+    if (!await saveForm(true)) return;
+    const form = cloudForms.find(item => item.id === editing && item.published);
+    $('#builderDialog').close();
+    if (form) showFormShare(form, true);
+    return;
+  }
+  const share = event.target.closest('[data-share-form]');
+  if (!share) return;
+  const form = cloudForms.find(item => item.id === share.dataset.shareForm && item.published);
+  if (form) showFormShare(form);
+});
 
 let sharedForm = null;
 
@@ -1192,7 +1276,7 @@ function fieldFor(question) {
   return `<input type="${type}" ${attributes}>`;
 }
 function escapeHtml(s=''){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){window.scrollTo({top:0,left:0,behavior:'instant'});$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='support')showSupport();if(b.dataset.tab==='ownerAdmin')showPlatformDashboard().catch(reportDatabaseError);if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.tab){window.scrollTo({top:0,left:0,behavior:'instant'});$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='support')showSupport();if(b.dataset.tab==='ownerAdmin')showPlatformDashboard().catch(reportDatabaseError);if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
 
 const questionPicker = $('#questionPicker');
 questionPicker.addEventListener('click', event => {
@@ -1233,7 +1317,7 @@ function renderPlanAction(plan, inSettings) {
   if (inSettings && plan.key === billingPlan) return `<p class="plan-status">${translate('خطتك الحالية')}</p>`;
   if (!plan.price && !inSettings) return `<button class="btn primary" data-action="signup">${translate('ابدأ مجاناً')}</button>`;
   if (inSettings && billingEnabled && billingPlan === 'basic' && plan.price) {
-    return `<button class="btn primary" data-subscribe="${plan.key}">${translate('الاشتراك عبر Whop')}</button>`;
+    return `<button class="btn primary" data-subscribe="${plan.key}">${translate('اشتراك')}</button>`;
   }
   if (plan.price && (!inSettings || !billingEnabled)) {
     return `<p class="plan-status">${translate('مقترحة · غير متاحة للاشتراك حاليًا')}</p>`;
@@ -1592,12 +1676,17 @@ $('#authForm').addEventListener('submit', async event => {
       return;
     }
     if (error) return showAuthError(error);
-    if (!data.session) {
-      status.dataset.state = 'success';
-      status.textContent = translate('تحقق من بريدك ({email}). افتح رابط التأكيد لإكمال إنشاء حسابك، ثم سجّل الدخول.')
-        .replace('{email}', () => email);
-      status.tabIndex = -1;
-      status.focus();
+    if (signingUp && !data.session) {
+      if (!$('#authDialog').open || authMode !== 'signup') return;
+      const title = $('#authTitle');
+      title.textContent = translate('تم إرسال رابط التحقق');
+      $('#authDesc').textContent = translate('تحقق من بريدك ({email}). افتح رابط التأكيد لإكمال إنشاء حسابك، ثم سجّل الدخول.')
+        .replace('{email}', () => `\u2068${email}\u2069`);
+      $('#authPassword').value = '';
+      $('#authForm').hidden = true;
+      $('#authSwitch').innerHTML = `<button type="button" class="btn primary full" data-auth-mode="login">${translate('تسجيل الدخول')}</button>`;
+      title.tabIndex = -1;
+      title.focus();
       return;
     }
     account = data.session.user;

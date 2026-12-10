@@ -239,6 +239,28 @@ html:has(.platform-panel) { scrollbar-width:thin; scrollbar-color:#89839d #f4f2f
 #removeCoverImage { justify-self:start; }
 #coverImageError { margin:0; color:#a12040; }
 #authForm input { font-size:max(16px, 1rem); }
+
+#shareFormDialog {
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1.25rem, 5vw, 2rem);
+  overflow: auto;
+}
+#shareFormHeading { margin-block: 1rem .35rem; }
+#shareFormName { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+#shareFormQr {
+  display: block;
+  width: min(100%, 12rem);
+  height: auto;
+  margin: 1rem auto;
+  image-rendering: pixelated;
+}
+#shareFormLink { width: 100%; box-sizing: border-box; font-size: 1rem; }
+.share-form-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .85rem; }
+.share-form-actions button { flex: 1 1 auto; }
+#shareFormStatus { margin: 0; }
+#shareFormStatus:not(:empty) { margin-block-start: .65rem; }
 .response-policy { display:flex; gap:.5rem; align-items:center; margin-top:.75rem; }
 .response-policy input { display:inline-block; inline-size:1.1rem; margin:0; accent-color:var(--purple); }
 #submissionProgress { max-inline-size:18rem; text-align:center; }

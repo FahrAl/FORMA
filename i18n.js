@@ -95,6 +95,11 @@ const translations = new Map([["المميزات","Features","Funciones","Funkti
 ["رد","Responses","Respuestas","Antworten","Yanıt"],
 ["تعديل","Edit","Editar","Bearbeiten","Düzenle"],
 ["نسخ الرابط","Copy link","Copiar enlace","Link kopieren","Bağlantıyı kopyala"],
+["مشاركة النموذج","Share form","Compartir formulario","Formular teilen","Formu paylaş"],
+["مشاركة","Share","Compartir","Teilen","Paylaş"],
+["رابط النموذج","Form link","Enlace del formulario","Formularlink","Form bağlantısı"],
+["رمز QR للنموذج","Form QR code","Código QR del formulario","QR-Code des Formulars","Form QR kodu"],
+["انسخ الرابط المحدد يدويًا.","Copy the selected link manually.","Copia el enlace seleccionado manualmente.","Kopiere den ausgewählten Link manuell.","Seçili bağlantıyı elle kopyalayın."],
 ["حذف","Delete","Eliminar","Löschen","Sil"],
 ["أنشئ أول نموذج لك","Create your first form","Crea tu primer formulario","Erstelle dein erstes Formular","İlk formunu oluştur"],
 ["ابدأ من صفحة فارغة أو استخدم أحد القوالب الجاهزة.","Start from scratch or use a template.","Empieza desde cero o usa una plantilla.","Starte neu oder nutze eine Vorlage.","Sıfırdan başla veya şablon kullan."],
@@ -149,7 +154,8 @@ const translations = new Map([["المميزات","Features","Funciones","Funkti
 ["لا توجد إجابات في هذا الرد.","This response has no answers.","Este envío no contiene respuestas.","Diese Einsendung enthält keine Antworten.","Bu gönderimde yanıt yok."],
 ["هذا الرد سابق لحفظ نسخة الاستبيان، وقد تظهر الأسئلة بصيغتها الحالية.","This response predates form snapshots, so questions may reflect the current form.","Este envío es anterior al guardado de versiones, por lo que las preguntas pueden reflejar el formulario actual.","Diese Antwort wurde vor der Versionserfassung gesendet. Die Fragen können dem aktuellen Formular entsprechen.","Bu yanıt form sürümleri kaydedilmeden önce gönderildiği için sorular güncel formdan alınmış olabilir."]].map(row => [row[0], row]));
 for (const row of [
-  ['الاشتراك عبر Whop', 'Subscribe with Whop', 'Suscribirse con Whop', 'Über Whop abonnieren', 'Whop ile abone ol'],
+  ['اشتراك', 'Subscribe', 'Suscribirse', 'Abonnieren', 'Abone ol'],
+  ['تم إرسال رابط التحقق', 'Verification link sent', 'Enlace de verificación enviado', 'Bestätigungslink gesendet', 'Doğrulama bağlantısı gönderildi'],
   ['ننتظر تأكيد الاشتراك من Whop. حدّث الصفحة بعد لحظات.', 'Waiting for Whop to confirm your subscription. Refresh shortly.', 'Esperamos la confirmación de Whop. Actualiza en breve.', 'Whop bestätigt dein Abo. Lade die Seite gleich neu.', 'Whop onayı bekleniyor. Biraz sonra sayfayı yenile.'],
   ['تعذّر فتح صفحة الدفع. حاول مرة أخرى.', 'Could not open checkout. Try again.', 'No se pudo abrir el pago. Inténtalo de nuevo.', 'Checkout konnte nicht geöffnet werden. Versuche es erneut.', 'Ödeme sayfası açılamadı. Tekrar dene.'],
   ['أسئلة إلزامية', 'Required questions', 'Preguntas obligatorias', 'Pflichtfragen', 'Zorunlu sorular'],

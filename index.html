@@ -3,11 +3,20 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#2336c7"><meta name="description" content="FORMA — أنشئ نماذج جميلة، اجمع الردود، واتخذ قرارات أفضل.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FORMA">
+  <meta property="og:title" content="FORMA | أنشئ نموذجك واجمع الردود بسهولة">
+  <meta property="og:description" content="صمّم نموذجك، شاركه برابط أو رمز QR، وتابع الردود في لوحة واحدة.">
+  <meta property="og:url" content="https://fahral.github.io/FORMA/">
+  <meta property="og:image" content="https://fahral.github.io/FORMA/forma-social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <title>FORMA | نماذج أذكى، نتائج أوضح</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="app.css">
-  <link rel="stylesheet" href="questions.css?v=workspace-review-48">
+  <link rel="stylesheet" href="questions.css?v=landing-review-49">
   <script>
     const formLinkParams = new URLSearchParams(location.search);
     if (formLinkParams.has('form') || formLinkParams.has('f')) {
@@ -17,40 +26,63 @@
 </head>
 <body>
   <div id="toast" class="toast" role="status"></div>
-  <header class="nav wrap">
+  <header class="nav wrap" id="homeNavigation">
     <button class="brand" data-go="home" aria-label="FORMA الرئيسية"><span class="brand-mark">F</span><span>FORMA</span></button>
-    <nav><button data-go="features">المميزات</button><button data-go="templates">القوالب</button><button data-go="pricing">الأسعار</button><button data-go="formaFaq">الأسئلة الشائعة</button></nav>
+    <nav aria-label="أقسام الصفحة"><a href="#features">المميزات</a><a href="#templates">القوالب</a><a href="#pricing">الأسعار</a><a href="#formaFaq">الأسئلة الشائعة</a></nav>
     <div class="nav-actions"><button class="btn ghost" data-action="login">تسجيل الدخول</button><button class="btn primary" data-action="signup">ابدأ مجاناً</button></div>
   </header>
 
   <main id="homeView">
     <div class="hero-band"><section class="hero wrap">
-      <h1>أنشئ نموذجك.<br><em>واجمع الردود بسهولة.</em></h1>
+      <h1>أنشئ نموذجك<br><em>واجمع الردود بسهولة</em></h1>
       <p>صمّم نموذجًا، شاركه برابط واحد، وتابع الردود في مكان واحد.</p>
-      <div class="hero-actions"><button class="btn primary large" data-action="signup">أنشئ نموذجك الأول</button><button class="btn soft large" data-action="demo">شاهد كيف تعمل</button></div>
-      <div class="trust"><span>✓ مجاني للبدء</span><span>✓ لا تحتاج بطاقة بنكية</span><span>✓ واجهة بخمس لغات</span></div>
-      <div class="form-preview">
-        <div class="preview-top"><b>FORMA</b><span>مثال على نموذج</span></div>
-        <div class="preview-body"><h3>كيف تصف تجربتك معنا؟</h3><div class="rating"><span>رائعة</span><span>جيدة</span><span>مقبولة</span><span>ضعيفة</span></div></div>
-      </div>
+      <div class="hero-actions"><button class="btn primary large" data-action="signup">أنشئ نموذجك الأول <span aria-hidden="true">←</span></button><a class="btn soft large" href="#howItWorks"><span aria-hidden="true">▷</span> شاهد كيف تعمل</a></div>
+      <div class="trust"><span>✓ مجاني للبدء</span><span>✓ لا تحتاج بطاقة بنكية</span><span>✓ تدعم 5 لغات</span></div>
+      <form class="form-preview landing-demo" id="landingDemo">
+        <div class="preview-top"><bdi>FORMA</bdi><span>جرّب نموذجًا</span></div>
+        <div class="preview-body"><fieldset><legend>كيف تصف تجربتك معنا؟</legend><div class="rating">
+          <label><input type="radio" name="rating" value="great" required><span>رائعة</span></label>
+          <label><input type="radio" name="rating" value="good"><span>جيدة</span></label>
+          <label><input type="radio" name="rating" value="fair"><span>مقبولة</span></label>
+          <label><input type="radio" name="rating" value="poor"><span>ضعيفة</span></label>
+        </div></fieldset><div class="demo-actions"><button class="btn primary" type="submit">جرّب الإرسال</button><p role="status"></p></div></div>
+      </form>
     </section></div>
-    <section id="features" class="section wrap"><div class="section-head"><h2>من فكرة إلى نتائج، في مكان واحد</h2></div><div class="feature-grid">
-      <article><h3>منشئ ذكي وسريع</h3><p>أدوات قوية بواجهة بسيطة تساعدك على بناء نماذج احترافية دون خبرة تقنية.</p></article>
-      <article><h3>خصّص مظهر النموذج</h3><p>اختر الألوان والخط وأضف صورة غلاف.</p></article>
-      <article><h3>الردود في مكان واحد</h3><p>اعرض إجابات كل نموذج ومرفقاته من لوحة التحكم.</p></article>
+    <div id="landingMetrics" class="landing-metrics wrap" hidden></div>
+    <section id="features" class="section wrap"><div class="section-head"><h2>من فكرة إلى نتائج</h2></div><div class="feature-grid">
+      <article><span class="landing-icon" aria-hidden="true">✎</span><h3>محرّر نماذج بسيط</h3><p>ابنِ نماذج احترافية دون خبرة تقنية.</p></article>
+      <article><span class="landing-icon" aria-hidden="true">◈</span><h3>خصّص مظهر النموذج</h3><p>اختر الألوان والخط وأضف صورة غلاف.</p></article>
+      <article><span class="landing-icon" aria-hidden="true">▥</span><h3>لوحة لمتابعة الردود</h3><p>اعرض إجابات كل نموذج ومرفقاته من لوحة التحكم.</p></article>
     </div></section>
-    <section id="templates" class="section tinted"><div class="wrap"><div class="section-head"><span>قوالب جاهزة</span><h2>ابدأ من نقطة متقدمة</h2></div><div class="templates"><button data-template="رضا العملاء"><b>رضا العملاء</b><small>قياس التجربة والولاء</small></button><button data-template="تسجيل فعالية"><b>تسجيل فعالية</b><small>اجمع بيانات الحضور</small></button><button data-template="طلب توظيف"><b>طلب توظيف</b><small>استقبل المرشحين</small></button><button data-template="اختبار معرفي"><b>اختبار معرفي</b><small>أسئلة اختيار من متعدد</small></button></div></div></section>
+    <section id="howItWorks" class="section landing-workflow"><div class="wrap">
+      <h2>كيف تعمل FORMA؟</h2>
+      <ol><li><strong>صمّم النموذج</strong><span>ابدأ بقالب أو أضف أسئلتك.</span></li>
+        <li><strong>انشره وشاركه</strong><span>انسخ الرابط أو شارك رمز QR.</span></li>
+        <li><strong>راجع الردود</strong><span>تابع الإجابات والمرفقات في لوحة واحدة.</span></li></ol>
+    </div></section>
+    <section id="templates" class="section tinted"><div class="wrap"><div class="section-head"><span>قوالب جاهزة</span><h2>ابدأ بقالب جاهز ووفّر وقتك</h2></div><div id="landingTemplates" class="templates"></div></div></section>
     <section id="pricing" class="section wrap" aria-labelledby="pricingTitle">
-      <h2 id="pricingTitle">خطط FORMA</h2>
+      <h2 id="pricingTitle">الخطط والأسعار</h2>
       <div id="landingPlans"></div>
+      <p class="landing-price-note">تظهر تفاصيل الدفع النهائية في صفحة Whop.</p>
     </section>
     <section id="formaFaq" class="forma-faq"><div class="wrap">
       <h2>الأسئلة الشائعة</h2>
-      <details><summary>هل يحتاج المشارك إلى حساب؟</summary><p>يمكن للمشارك فتح رابط النموذج المنشور والإجابة مباشرة.</p></details>
-      <details><summary>هل أقدر أحدد موعد إغلاق؟</summary><p>نعم، من تبويب الإعدادات في المحرّر تقدر تجدول الإغلاق أو تغلق النموذج الآن.</p></details>
+      <details open><summary>هل يحتاج المشارك إلى حساب؟</summary><p>يمكن للمشارك فتح رابط النموذج المنشور والإجابة مباشرة.</p></details>
+      <details><summary>هل يمكنني تحديد موعد إغلاق النموذج؟</summary><p>من تبويب الإعدادات في المحرّر يمكنك جدولة الإغلاق أو إغلاق النموذج فورًا.</p></details>
       <details><summary>أين تظهر الردود؟</summary><p>تجد الردود في لوحة التحكم ضمن قسم الردود الخاص بكل نموذج.</p></details>
+      <details><summary>هل يمكنني تصدير الردود؟</summary><p>يتوفر تصدير الردود بصيغة CSV في بلس وبرو.</p></details>
+      <details><summary>من يمكنه الاطلاع على الردود؟</summary><p>تظهر الردود لصاحب مساحة العمل وللأعضاء الذين منحهم صلاحية عرض الردود.</p></details>
+      <details><summary>أين تُحفظ بيانات النماذج؟</summary><p>يستخدم FORMA قاعدة بيانات Supabase لحفظ النماذج والردود.</p></details>
+      <details><summary>ماذا تشمل باقة بيسك؟</summary><p>تتيح بيسك إنشاء النماذج ومشاركتها والاطلاع على الردود الفردية.</p></details>
     </div></section>
-    <section class="forma-cta"><div class="wrap"><h2>جاهز لإنشاء نموذجك؟</h2><button class="btn primary large" data-action="signup">ابدأ مجاناً</button></div></section>
+    <section class="forma-cta"><div class="wrap"><h2>جاهز لإنشاء نموذجك؟</h2><p>ابدأ بنموذج فارغ أو اختر قالبًا يناسب عملك.</p><button class="btn primary large" data-action="signup">أنشئ نموذجك الآن</button> <button class="btn ghost large" data-landing-support>تحدث معنا</button></div></section>
+    <footer class="landing-footer"><div class="wrap">
+      <div><strong><bdi>FORMA</bdi></strong><p>نماذج واستبيانات إلكترونية</p></div>
+      <div><strong>المنتج</strong><a href="#features">المميزات</a><a href="#templates">القوالب</a><a href="#pricing">الأسعار</a></div>
+      <div><strong>المساعدة</strong><a href="#formaFaq">الأسئلة الشائعة</a><button type="button" data-landing-support>الدعم والملاحظات</button></div>
+      <small>© <bdi>FORMA</bdi></small>
+    </div></footer>
   </main>
 
   <main id="appView" class="app hidden">
@@ -118,8 +150,8 @@
     </div>
     <p id="shareFormStatus" role="status"></p>
   </dialog>
-  <script src="i18n.js?v=workspace-review-48"></script>
+  <script src="i18n.js?v=landing-review-49"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="qrcode.js?v=1.4.4"></script>
-  <script src="app.js?v=workspace-review-48"></script>
+  <script src="app.js?v=landing-review-49"></script>
 </body></html>

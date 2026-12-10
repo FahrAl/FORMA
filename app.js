@@ -10,6 +10,8 @@ const backend = window.supabase?.createClient(
 );
 const siteUrl = 'https://fahral.github.io/FORMA/';
 let account = null;
+let landingDestination = null;
+let landingTemplate = null;
 let workspaceDark = false;
 try { workspaceDark = localStorage.getItem('forma_workspace_dark') === 'true'; } catch {}
 
@@ -86,9 +88,17 @@ function enterApp({ animate = false } = {}) {
   $('#avatar').textContent = firstName[0] || 'F';
   showWorkspaceTab($('.side-links [data-tab="forms"]'));
   loadWorkspaces().catch(console.error);
-  loadPlatformAccess().catch(console.error);
-  if (new URLSearchParams(location.search).get('billing') === 'return') {
+  const access = loadPlatformAccess().catch(console.error);
+  if (new URLSearchParams(location.search).get('billing') === 'return' || landingDestination === 'settings') {
     showWorkspaceTab($('.side-links [data-tab="settings"]'));
+  } else if (landingDestination === 'support') {
+    access.then(() => showWorkspaceTab($('.side-links [data-tab="support"]'))).catch(console.error);
+  }
+  landingDestination = null;
+  if (landingTemplate) {
+    const template = landingTemplate;
+    landingTemplate = null;
+    requestFormName(translate(template), template);
   }
 }
 
@@ -99,6 +109,50 @@ function displayFirstName(name) {
 
 let platformAccess = false;
 const workspaceIcons = { forms: '▤', responses: '▥', templatesApp: '▦', users: '♙', ownerAdmin: '◈', support: '◎', settings: '⚙' };
+$('.nav-actions').prepend($('#languagePicker'));
+const nav = $('#homeNavigation');
+const updateLandingNav = () => nav.classList.toggle('is-scrolled', window.scrollY > 12);
+window.addEventListener('scroll', updateLandingNav, { passive: true });
+updateLandingNav();
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const reveal = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('landing-enter');
+      reveal.unobserve(entry.target);
+    }
+  }, { threshold: .1 });
+  $$('#homeView .section, #homeView #formaFaq').forEach(section => reveal.observe(section));
+}
+const landingLinks = $$('#homeNavigation nav a');
+for (const link of landingLinks) {
+  link.addEventListener('click', () => {
+    landingLinks.forEach(item => item.removeAttribute('aria-current'));
+    link.setAttribute('aria-current', 'location');
+  });
+}
+
+$('#landingDemo').addEventListener('submit', event => {
+  event.preventDefault();
+  $('[role="status"]', event.currentTarget).textContent = translate('تمت التجربة. هذا الرد التجريبي لا يُحفظ.');
+});
+$('#landingDemo').addEventListener('change', event => {
+  $('[role="status"]', event.currentTarget).textContent = '';
+});
+
+$('#homeView').addEventListener('click', event => {
+  const plan = event.target.closest('[data-landing-plan]');
+  const support = event.target.closest('[data-landing-support]');
+  const template = event.target.closest('[data-landing-template]');
+  if (plan || support) {
+    landingDestination = plan ? 'settings' : 'support';
+    showAuth('login');
+  }
+  if (template) {
+    landingTemplate = template.dataset.landingTemplate;
+    showAuth();
+  }
+});
 for (const tab of $$('.side-links [data-tab]')) {
   tab.dataset.label = tab.textContent.trim();
   tab.setAttribute('aria-label', tab.dataset.label);
@@ -802,16 +856,27 @@ function templateQuestions(key) {
   }));
 }
 
-function showTemplates() {
-  const metadata = [
+const templateMetadata = [
     ['الأعمال', 'قِس رضا العملاء واعرف ما يحتاج إلى تحسين.', '★'],
     ['الفعاليات', 'اجمع بيانات الحضور وتفضيلات المشاركة.', '◇'],
     ['التوظيف', 'استقبل طلبات الوظائف والخبرات وروابط السير الذاتية.', '▤'],
     ['التوظيف', 'تعرّف على احتياجات الفريق وجودة بيئة العمل.', '♙'],
     ['الأعمال', 'اجمع تفاصيل الخدمة المطلوبة والموعد المناسب.', '✓'],
     ['التعليم', 'اختبر المعرفة بأسئلة اختيار من متعدد.', '?'],
-  ];
-  const categories = [...new Set(metadata.map(([category]) => category))];
+];
+
+$('#landingTemplates').innerHTML = Object.entries(formTemplates).map(([key, items], index) => {
+  const [, description, icon] = templateMetadata[index];
+  const sample = templateQuestions(key)[0];
+  return `<article class="landing-template-card">
+    <div class="landing-template-sample" aria-hidden="true"><span class="landing-icon">${icon}</span><bdi>${escapeHtml(sample.title)}</bdi><i></i></div>
+    <h3>${translate(key)}</h3><p>${translate(description)}</p>
+    <button type="button" class="btn soft" data-landing-template="${escapeHtml(key)}">${translate('استخدم القالب')} <span aria-hidden="true">←</span></button>
+  </article>`;
+}).join('');
+
+function showTemplates() {
+  const categories = [...new Set(templateMetadata.map(([category]) => category))];
   const dashboard = $('#dashboard');
   dashboard.innerHTML = `<section aria-label="${translate('القوالب')}">
     <p>${translate('اختر قالبًا جاهزًا وعاينه قبل تخصيصه.')}</p>
@@ -826,7 +891,7 @@ function showTemplates() {
     const query = $('[data-template-search]', dashboard).value.trim().toLocaleLowerCase(locale);
     const categoryFilter = $('[data-template-category]', dashboard).value;
     const cards = Object.entries(formTemplates).map(([key, items], index) => {
-      const [category, description, icon] = metadata[index];
+      const [category, description, icon] = templateMetadata[index];
       if (categoryFilter && categoryFilter !== translate(category)) return '';
       if (!`${translate(key)} ${translate(description)}`.toLocaleLowerCase(locale).includes(query)) return '';
       return `<article class="form-card template-card"><span class="template-icon" aria-hidden="true">${icon}</span>
@@ -1546,11 +1611,12 @@ function renderPlans(inSettings = false) {
 function renderPlanAction(plan, inSettings) {
   if (inSettings && plan.key === billingPlan) return `<p class="plan-status">${translate('خطتك الحالية')}</p>`;
   if (!plan.price && !inSettings) return `<button class="btn primary" data-action="signup">${translate('ابدأ مجاناً')}</button>`;
+  if (!inSettings && plan.price) return `<button class="btn soft" data-landing-plan="${plan.key}">${translate(plan.key === 'plus' ? 'عرض باقة بلس' : 'عرض باقة برو')}</button>`;
   if (inSettings && billingEnabled && billingPlan === 'basic' && plan.price) {
     return `<button class="btn primary" data-subscribe="${plan.key}">${translate(plan.key === 'plus' ? 'الترقية إلى بلس' : 'الترقية إلى برو')}</button>`;
   }
-  if (plan.price && (!inSettings || !billingEnabled)) {
-    return `<p class="plan-status">${translate('مقترحة · غير متاحة للاشتراك حاليًا')}</p>`;
+  if (plan.price && !billingEnabled) {
+    return `<p class="plan-status">${translate('الاشتراك غير متاح حاليًا')}</p>`;
   }
   return '';
 }
@@ -1602,8 +1668,33 @@ $('#dashboard').addEventListener('click', async event => {
 const pricingSection = $('#pricing');
 if (pricingSection) {
   const pricingContent = $('#landingPlans') || pricingSection;
-  pricingContent.innerHTML = renderPlans();
+  const comparison = [
+    ['إنشاء النماذج ومشاركتها', ['basic', 'plus', 'pro']],
+    ['عرض الردود الفردية', ['basic', 'plus', 'pro']],
+    ['تصدير الردود إلى CSV', ['plus', 'pro']],
+    ['التعاون مع 3 أعضاء', ['pro']],
+  ];
+  pricingContent.innerHTML = renderPlans() + `<details class="landing-comparison"><summary>${translate('قارن الباقات')}</summary>
+    <table><thead><tr><th scope="col">${translate('المميزات')}</th>
+      ${subscriptionPlans.map(plan => `<th scope="col">${translate(plan.name)}</th>`).join('')}</tr></thead>
+      <tbody>${comparison.map(([feature, plans]) => `<tr><th scope="row">${translate(feature)}</th>
+        ${subscriptionPlans.map(plan => {
+          const included = plans.includes(plan.key);
+          return `<td aria-label="${translate(included ? 'متاح' : 'غير متاح')}">${included ? '✓' : '—'}</td>`;
+        }).join('')}</tr>`).join('')}</tbody></table></details>`;
 }
+
+async function loadLandingMetrics() {
+  if (!backend || document.documentElement.classList.contains('shared-form-page')) return;
+  const { data, error } = await backend.rpc('forma_landing_metrics');
+  if (error || !data?.forms) return;
+  const count = new Intl.NumberFormat(locale);
+  const metrics = $('#landingMetrics');
+  metrics.innerHTML = `<div><bdi>${count.format(data.forms)}</bdi> ${translate('النماذج المنشورة')}</div>
+    <div><bdi>${count.format(data.responses)}</bdi> ${translate('ردود على النماذج المنشورة')}</div>`;
+  metrics.hidden = false;
+}
+loadLandingMetrics().catch(console.error);
 
 function showSettings() {
   const profile = user();

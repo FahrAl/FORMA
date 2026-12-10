@@ -108,7 +108,15 @@ function displayFirstName(name) {
 }
 
 let platformAccess = false;
-const workspaceIcons = { forms: '▤', responses: '▥', templatesApp: '▦', users: '♙', ownerAdmin: '◈', support: '◎', settings: '⚙' };
+const workspaceIcons = {
+  forms: 'M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6',
+  responses: 'M4 5h16v12H9l-5 4z M8 9h8 M8 13h5',
+  templatesApp: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+  users: 'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M20 21v-2a4 4 0 0 0-2.5-3.7 M17 3.3a4 4 0 0 1 0 7.4',
+  ownerAdmin: 'M12 3l8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6z M9 12l2 2 4-4',
+  support: 'M4 13v-1a8 8 0 0 1 16 0v1 M4 12h3v6H4z M17 12h3v6h-3z M20 18a3 3 0 0 1-3 3h-4',
+  settings: 'M5 5v14 M12 5v14 M19 5v14 M2.5 9h5 M9.5 15h5 M16.5 10h5',
+};
 $('.nav-actions').prepend($('#languagePicker'));
 const nav = $('#homeNavigation');
 const updateLandingNav = () => nav.classList.toggle('is-scrolled', window.scrollY > 12);
@@ -157,10 +165,15 @@ for (const tab of $$('.side-links [data-tab]')) {
   tab.dataset.label = tab.textContent.trim();
   tab.setAttribute('aria-label', tab.dataset.label);
   tab.title = tab.dataset.label;
-  const icon = document.createElement('span');
+  const svgNamespace = 'http://www.w3.org/2000/svg';
+  const icon = document.createElementNS(svgNamespace, 'svg');
+  const path = document.createElementNS(svgNamespace, 'path');
   icon.setAttribute('aria-hidden', 'true');
-  icon.className = 'workspace-icon';
-  icon.textContent = workspaceIcons[tab.dataset.tab];
+  icon.setAttribute('focusable', 'false');
+  icon.setAttribute('class', 'workspace-icon');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  path.setAttribute('d', workspaceIcons[tab.dataset.tab]);
+  icon.append(path);
   const label = document.createElement('span');
   label.className = 'workspace-tab-label';
   label.textContent = tab.dataset.label;
@@ -626,10 +639,10 @@ function renderDashboard(filter = '') {
   const count = new Intl.NumberFormat(locale);
   const responses = cloudForms.reduce((sum, form) => sum + (form.responses || 0), 0);
   const stats = [
-    ['إجمالي النماذج', cloudForms.length],
-    ['النماذج المنشورة', cloudForms.filter(form => form.published).length],
-    ['إجمالي الردود', responses],
-  ].filter(([label]) => label !== 'إجمالي الردود' || canInWorkspace('responses'));
+    ['إجمالي النماذج', cloudForms.length, 'M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6'],
+    ['النماذج المنشورة', cloudForms.filter(form => form.published).length, 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z M8 12l2.5 2.5L16 9'],
+    ...(canInWorkspace('responses') ? [['إجمالي الردود', responses, 'M4 5h16v12H9l-5 4z M8 9h8 M8 13h5']] : []),
+  ];
 
   $('#dashboard').innerHTML = `
     <section class="forms-dashboard">
@@ -638,8 +651,9 @@ function renderDashboard(filter = '') {
         <button class="new-form-tile" data-action="newForm"><span aria-hidden="true">+</span>${translate('نموذج فارغ')}</button>
         <button type="button" class="btn soft" data-open-templates>${translate('القوالب')}</button>
       </section>
-      <ul class="forms-counts dashboard-counts">${stats.map(([label, value], index) => `
-        <li><span aria-hidden="true">${['▤', '✓', '▥'][index]}</span> <strong><bdi>${count.format(value)}</bdi></strong> ${translate(label)}</li>
+      <ul class="forms-counts dashboard-counts">${stats.map(([label, value, icon]) => `
+        <li><span class="dashboard-count-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="${icon}"/></svg></span>
+          <div><strong><bdi>${count.format(value)}</bdi></strong><span>${translate(label)}</span></div></li>
       `).join('')}</ul>
       <header class="forms-head recent-forms-head">
         <h2>${translate(viewingArchive ? 'الأرشيف' : 'أحدث النماذج')}</h2>

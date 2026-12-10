@@ -361,6 +361,81 @@ for (const row of [
   ['الاشتراكات المدفوعة غير متاحة حاليًا.', 'Paid subscriptions are currently unavailable.', 'Las suscripciones de pago aún no están disponibles.', 'Kostenpflichtige Abonnements sind derzeit nicht verfügbar.', 'Ücretli abonelikler şu anda kullanılamıyor.'],
 ]) translations.set(row[0], row);
 
+for (const row of [
+  ["القائمة","Menu","Menú","Menü","Menü"],
+  ["تحديد","Select","Seleccionar","Auswählen","Seç"],
+  ["الوضع الداكن","Dark mode","Modo oscuro","Dunkelmodus","Koyu mod"],
+  ["تعذّر تسجيل الخروج.","Could not sign out.","No se pudo cerrar sesión.","Abmelden fehlgeschlagen.","Çıkış yapılamadı."],
+  ["الكل","All","Todos","Alle","Tümü"],
+  ["البحث","Search","Buscar","Suche","Ara"],
+  ["التصنيف","Category","Categoría","Kategorie","Kategori"],
+  ["آخر تعديل","Last edited","Última edición","Zuletzt bearbeitet","Son düzenleme"],
+  ["تكرار النموذج","Duplicate form","Duplicar formulario","Formular duplizieren","Formu çoğalt"],
+  ["نسخة من","Copy of","Copia de","Kopie von","Kopyası:"],
+  ["الأرشيف","Archive","Archivo","Archiv","Arşiv"],
+  ["استعادة من الأرشيف","Restore from archive","Restaurar del archivo","Aus Archiv wiederherstellen","Arşivden geri yükle"],
+  ["أرشفة النموذج","Archive form","Archivar formulario","Formular archivieren","Formu arşivle"],
+  ["تمت أرشفة النموذج","Form archived","Formulario archivado","Formular archiviert","Form arşivlendi"],
+  ["تمت استعادة النموذج","Form restored","Formulario restaurado","Formular wiederhergestellt","Form geri yüklendi"],
+  ["فعّل تحديث مساحة العمل في Supabase أولًا.","Apply the workspace update in Supabase first.","Aplica primero la actualización del espacio en Supabase.","Installiere zuerst das Workspace-Update in Supabase.","Önce Supabase çalışma alanı güncellemesini uygula."],
+  ["حصة النموذج من الردود","Share of all responses","Proporción de todas las respuestas","Anteil aller Antworten","Tüm yanıtlardaki pay"],
+  ["الأعمال","Business","Negocios","Unternehmen","İş"],
+  ["الفعاليات","Events","Eventos","Veranstaltungen","Etkinlikler"],
+  ["التوظيف","Hiring","Empleo","Personal","İşe alım"],
+  ["التعليم","Education","Educación","Bildung","Eğitim"],
+  ["قرابة دقيقتين","About two minutes","Unos dos minutos","Etwa zwei Minuten","Yaklaşık iki dakika"],
+  ["استخدم القالب","Use template","Usar plantilla","Vorlage nutzen","Şablonu kullan"],
+  ["اختر قالبًا جاهزًا وعاينه قبل تخصيصه.","Preview a ready-made template before customizing it.","Previsualiza una plantilla antes de personalizarla.","Sieh dir eine Vorlage an, bevor du sie anpasst.","Özelleştirmeden önce hazır şablonu önizle."],
+  ["قِس رضا العملاء واعرف ما يحتاج إلى تحسين.","Measure customer satisfaction and spot improvements.","Mide la satisfacción e identifica mejoras.","Miss die Kundenzufriedenheit und erkenne Verbesserungen.","Müşteri memnuniyetini ölç ve iyileştirmeleri belirle."],
+  ["اجمع بيانات الحضور وتفضيلات المشاركة.","Collect attendee details and preferences.","Recopila datos y preferencias de asistentes.","Erfasse Daten und Wünsche der Teilnehmenden.","Katılımcı bilgilerini ve tercihlerini topla."],
+  ["استقبل طلبات الوظائف والخبرات وروابط السير الذاتية.","Collect job applications, experience, and résumé links.","Recibe candidaturas, experiencia y enlaces a currículums.","Sammle Bewerbungen, Erfahrungen und Lebenslauf-Links.","Başvuruları, deneyimleri ve özgeçmiş bağlantılarını topla."],
+  ["تعرّف على احتياجات الفريق وجودة بيئة العمل.","Learn what your team needs and how it feels at work.","Conoce las necesidades y el entorno laboral de tu equipo.","Erfahre mehr über die Bedürfnisse und das Arbeitsumfeld deines Teams.","Ekibinin ihtiyaçlarını ve çalışma ortamını öğren."],
+  ["اجمع تفاصيل الخدمة المطلوبة والموعد المناسب.","Collect service details and preferred dates.","Recopila detalles del servicio y fechas preferidas.","Erfasse Leistungsdetails und Wunschtermine.","Hizmet ayrıntılarını ve tercih edilen tarihleri topla."],
+  ["اختبر المعرفة بأسئلة اختيار من متعدد.","Test knowledge with multiple-choice questions.","Evalúa conocimientos con preguntas de opción múltiple.","Teste Wissen mit Multiple-Choice-Fragen.","Çoktan seçmeli sorularla bilgiyi ölç."],
+  ["الترقية إلى بلس","Upgrade to Plus","Mejorar a Plus","Auf Plus upgraden","Plus’a yükselt"],
+  ["الترقية إلى برو","Upgrade to Pro","Mejorar a Pro","Auf Pro upgraden","Pro’ya yükselt"],
+  ["موصى بها","Recommended","Recomendado","Empfohlen","Önerilen"],
+  ["ينتهي في","Expires on","Vence el","Läuft ab am","Bitiş tarihi"],
+  ["يتجدد في","Renews on","Se renueva el","Verlängert sich am","Yenileme tarihi"],
+  ["عرض الباقات","View plans","Ver planes","Tarife ansehen","Planları gör"],
+  ["تعديل معلومات الحساب","Edit account details","Editar datos de la cuenta","Kontodaten bearbeiten","Hesap bilgilerini düzenle"],
+  ["الأمان","Security","Seguridad","Sicherheit","Güvenlik"],
+  ["كلمة المرور الجديدة","New password","Nueva contraseña","Neues Passwort","Yeni parola"],
+  ["تغيير كلمة المرور","Change password","Cambiar contraseña","Passwort ändern","Parolayı değiştir"],
+  ["راجع بريدك لتأكيد تغيير العنوان.","Check your inbox to confirm the new address.","Revisa tu buzón para confirmar la nueva dirección.","Bestätige die neue Adresse über dein Postfach.","Yeni adresi doğrulamak için gelen kutunu kontrol et."],
+  ["تم حفظ التغييرات.","Changes saved.","Cambios guardados.","Änderungen gespeichert.","Değişiklikler kaydedildi."],
+  ["صلاحيات مخصصة للأعضاء","Custom member permissions","Permisos personalizados","Individuelle Mitgliederrechte","Özel üye izinleri"],
+  ["الدور","Role","Rol","Rolle","Rol"],
+  ["مشاهد","Viewer","Lector","Betrachter","Görüntüleyici"],
+  ["محرر","Editor","Editor","Bearbeiter","Düzenleyici"],
+  ["مشرف","Admin","Administrador","Administrator","Yönetici"],
+  ["مخصص","Custom","Personalizado","Individuell","Özel"],
+  ["نشط","Active","Activo","Aktiv","Etkin"],
+  ["مدعو","Invited","Invitado","Eingeladen","Davet edildi"],
+  ["وصلت إلى حد الأعضاء.","Member limit reached.","Límite de miembros alcanzado.","Mitgliederlimit erreicht.","Üye sınırına ulaşıldı."],
+  ["إضافة الأعضاء متاحة في باقة برو.","Adding members requires Pro.","Añadir miembros requiere Pro.","Mitglieder hinzufügen erfordert Pro.","Üye eklemek için Pro gerekir."],
+  ["البحث في الردود","Search responses","Buscar respuestas","Antworten suchen","Yanıtlarda ara"],
+  ["من تاريخ","From date","Desde","Von Datum","Başlangıç tarihi"],
+  ["إلى تاريخ","To date","Hasta","Bis Datum","Bitiş tarihi"],
+  ["العرض","View","Vista","Ansicht","Görünüm"],
+  ["جدول","Table","Tabla","Tabelle","Tablo"],
+  ["بطاقات","Cards","Tarjetas","Karten","Kartlar"],
+  ["ترتيب الردود","Sort responses","Ordenar respuestas","Antworten sortieren","Yanıtları sırala"],
+  ["الأحدث أولًا","Newest first","Más recientes primero","Neueste zuerst","En yeni önce"],
+  ["الأقدم أولًا","Oldest first","Más antiguas primero","Älteste zuerst","En eski önce"],
+  ["تصدير CSV","Export CSV","Exportar CSV","CSV exportieren","CSV dışa aktar"],
+  ["حذف الردود المحددة","Delete selected responses","Eliminar respuestas seleccionadas","Ausgewählte Antworten löschen","Seçilen yanıtları sil"],
+  ["تحديد الرد","Select response","Seleccionar respuesta","Antwort auswählen","Yanıtı seç"],
+  ["سيتم حذف الردود المحددة ومرفقاتها نهائيًا.","Selected responses and their attachments will be permanently deleted.","Las respuestas seleccionadas y sus archivos se eliminarán permanentemente.","Ausgewählte Antworten und ihre Anhänge werden endgültig gelöscht.","Seçilen yanıtlar ve ekleri kalıcı olarak silinecek."],
+  ["سُجّل هذا الرد قبل حفظ نسخ النماذج. تظهر الأسئلة بصيغتها الحالية.","This response predates saved form versions. The current questions are shown.","Esta respuesta es anterior a las versiones guardadas. Se muestran las preguntas actuales.","Diese Antwort stammt aus der Zeit vor gespeicherten Versionen. Die aktuellen Fragen werden angezeigt.","Bu yanıt sürüm kaydından öncedir. Güncel sorular gösteriliyor."],
+  ["جارٍ تحميل الردود…","Loading responses…","Cargando respuestas…","Antworten werden geladen…","Yanıtlar yükleniyor…"],
+  ["رد","Reply","Responder","Antworten","Yanıtla"],
+  ["العدد","Count","Cantidad","Anzahl","Sayı"],
+  ["هل تريد تسجيل الخروج من حسابك؟","Do you want to sign out?","¿Quieres cerrar sesión?","Möchtest du dich abmelden?","Oturumu kapatmak istiyor musun?"],
+  ["تسجيل الخروج","Sign out","Cerrar sesión","Abmelden","Çıkış yap"],
+  ["مجانًا","Free","Gratis","Kostenlos","Ücretsiz"],
+]) translations.set(row[0], row);
+
 let savedLocale;
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';
@@ -395,7 +470,10 @@ const languagePicker = document.getElementById('languagePicker');
 const currentLanguage = document.getElementById('currentLanguage');
 const selectedLanguage = languagePicker?.querySelector(`[data-locale="${locale}"]`);
 if (currentLanguage && selectedLanguage) {
-currentLanguage.replaceChildren(...Array.from(selectedLanguage.children, element => element.cloneNode(true)));
+const globe = document.createElement('span');
+globe.setAttribute('aria-hidden', 'true');
+globe.textContent = '🌐';
+currentLanguage.replaceChildren(globe, document.createTextNode(selectedLanguage.textContent.trim()));
 currentLanguage.lang = locale;
 selectedLanguage.setAttribute('aria-current', 'true');
 languagePicker.addEventListener('click', event => {

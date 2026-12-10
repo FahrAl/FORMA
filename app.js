@@ -10,6 +10,8 @@ const backend = window.supabase?.createClient(
 );
 const siteUrl = 'https://fahral.github.io/FORMA/';
 let account = null;
+let workspaceDark = false;
+try { workspaceDark = localStorage.getItem('forma_workspace_dark') === 'true'; } catch {}
 
 function user() {
   if (!account) return null;
@@ -19,8 +21,25 @@ function user() {
 async function signOut() {
   if (!backend) return;
   const { error } = await backend.auth.signOut();
-  if (error) showAuthError(error);
+  if (error) toast(translate('تعذّر تسجيل الخروج.'));
   else location.reload();
+}
+
+function confirmSignOut() {
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby', 'signOutTitle');
+  dialog.innerHTML = `<form method="dialog" class="settings-edit">
+    <h2 id="signOutTitle">${translate('تسجيل الخروج')}</h2>
+    <p>${translate('هل تريد تسجيل الخروج من حسابك؟')}</p>
+    <div class="form-actions"><button class="btn soft" value="cancel" autofocus>${translate('إلغاء')}</button>
+      <button class="btn primary" value="confirm">${translate('تسجيل الخروج')}</button></div>
+  </form>`;
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue === 'confirm') signOut();
+    dialog.remove();
+  }, { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 function showAuthError(error) {
@@ -55,30 +74,111 @@ function enterApp({ animate = false } = {}) {
   const app = $('#appView');
   app.classList.toggle('app-login-enter', animate);
   app.classList.remove('hidden');
+  app.classList.toggle('workspace-dark', workspaceDark);
+  $('.sidebar').append($('#languagePicker'));
 
-  const firstName = (profile.name || translate('مستخدم')).split(' ')[0];
+  const firstName = displayFirstName(profile.name);
   $('#userName').textContent = profile.name || translate('مستخدم FORMA');
   $('#userEmail').textContent = profile.email;
   $('#helloName').textContent = firstName;
-  $('#avatar').textContent = firstName[0];
-  renderDashboard();
+  $('#helloName').dir = 'auto';
+  $('#userEmail').dir = 'ltr';
+  $('#avatar').textContent = firstName[0] || 'F';
+  showWorkspaceTab($('.side-links [data-tab="forms"]'));
   loadWorkspaces().catch(console.error);
   loadPlatformAccess().catch(console.error);
   if (new URLSearchParams(location.search).get('billing') === 'return') {
-    for (const tab of document.querySelectorAll('.side-links button')) {
-      tab.classList.toggle('active', tab.dataset.tab === 'settings');
-    }
-    $('.search').classList.add('hidden');
-    showSettings();
+    showWorkspaceTab($('.side-links [data-tab="settings"]'));
   }
 }
 
+function displayFirstName(name) {
+  return (name?.trim() || translate('مستخدم')).split(/\s+/)[0]
+    .replace(/^[A-Z]{2,}$/, first => first[0] + first.slice(1).toLowerCase());
+}
+
 let platformAccess = false;
+const workspaceIcons = { forms: '▤', responses: '▥', templatesApp: '▦', users: '♙', ownerAdmin: '◈', support: '◎', settings: '⚙' };
+for (const tab of $$('.side-links [data-tab]')) {
+  tab.dataset.label = tab.textContent.trim();
+  tab.setAttribute('aria-label', tab.dataset.label);
+  tab.title = tab.dataset.label;
+  const icon = document.createElement('span');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.className = 'workspace-icon';
+  icon.textContent = workspaceIcons[tab.dataset.tab];
+  const label = document.createElement('span');
+  label.className = 'workspace-tab-label';
+  label.textContent = tab.dataset.label;
+  tab.replaceChildren(icon, label);
+}
+const logoutButton = $('.user-card [data-action="logout"]');
+logoutButton.setAttribute('aria-label', translate('تسجيل الخروج'));
+logoutButton.title = translate('تسجيل الخروج');
+logoutButton.textContent = '↪';
+$('.side-links').id = 'workspaceNavigation';
+const navigationToggle = document.createElement('button');
+navigationToggle.type = 'button';
+navigationToggle.className = 'btn soft workspace-menu';
+navigationToggle.textContent = '☰';
+navigationToggle.setAttribute('aria-label', translate('القائمة'));
+navigationToggle.title = translate('القائمة');
+navigationToggle.setAttribute('aria-controls', 'workspaceNavigation');
+const mobileNavigation = matchMedia('(max-width: 800px)');
+navigationToggle.setAttribute('aria-expanded', String(!mobileNavigation.matches));
+$('.sidebar .brand').after(navigationToggle);
+navigationToggle.addEventListener('click', () => {
+  if (!mobileNavigation.matches) {
+    const compact = $('#appView').classList.toggle('workspace-compact');
+    navigationToggle.setAttribute('aria-expanded', String(!compact));
+    return;
+  }
+  const open = $('.sidebar').classList.toggle('navigation-open');
+  navigationToggle.setAttribute('aria-expanded', String(open));
+});
+
+function showWorkspaceTab(tab) {
+  if (!tab || tab.classList.contains('hidden')) return;
+  const views = {
+    forms: () => renderDashboard($('#searchForms').value),
+    responses: showResponses, templatesApp: showTemplates, users: showUsers,
+    ownerAdmin: showPlatformDashboard, support: showSupport, settings: showSettings,
+  };
+  if (!views[tab.dataset.tab]) return;
+  for (const item of $$('.side-links [data-tab]')) {
+    item.classList.toggle('active', item === tab);
+    if (item === tab) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  }
+  $('#workspacePageTitle').textContent = tab.dataset.label;
+  $('#workspaceWelcome').hidden = tab.dataset.tab !== 'forms';
+  $('.sidebar').classList.remove('navigation-open');
+  navigationToggle.setAttribute('aria-expanded', String(!mobileNavigation.matches && !$('#appView').classList.contains('workspace-compact')));
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  Promise.resolve(views[tab.dataset.tab]()).catch(reportDatabaseError);
+}
+
+function activeWorkspaceTab() {
+  return $('.side-links [aria-current="page"]')?.dataset.tab ?? 'forms';
+}
+
+$('#searchForms').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing) showWorkspaceTab($('.side-links [data-tab="forms"]'));
+});
+document.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k'
+      && !$('#appView').classList.contains('hidden') && !document.querySelector('dialog[open]')) {
+    event.preventDefault();
+    $('#searchForms').focus();
+  }
+});
 let platformMetric = 'users';
 const platformSeries = { users: 'التسجيلات الجديدة', forms: 'النماذج الجديدة', responses: 'الردود الجديدة' };
 
 async function loadPlatformAccess() {
+  const userId = account?.id;
   const { data, error } = await backend.rpc('forma_is_platform_owner');
+  if (account?.id !== userId) return;
   platformAccess = !error && data === true;
   $('[data-tab="ownerAdmin"]').classList.toggle('hidden', !platformAccess);
   $('[data-tab="support"]').classList.toggle('hidden', platformAccess);
@@ -100,12 +200,18 @@ function renderPlatformChart(daily, key) {
   const date = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', calendar: 'gregory', timeZone: 'UTC' });
   const label = day => date.format(new Date(day.day + 'T00:00:00Z'));
   chart.innerHTML = `
-    <div class="platform-bars" aria-hidden="true">${days.map(day =>
-      `<span title="${escapeHtml(label(day))} · ${count.format(day[key])}" style="--bar:${Number(day[key]) / max * 100}%"></span>`
-    ).join('')}</div>
+    <div class="platform-plot">
+      <div class="platform-scale" aria-hidden="true"><bdi>${count.format(max)}</bdi><bdi>0</bdi></div>
+      <div class="platform-bars">${days.map(day =>
+        `<span tabindex="0" aria-label="${escapeHtml(label(day))} · ${count.format(day[key])}"
+          data-tooltip="${escapeHtml(label(day))} · ${count.format(day[key])}"
+          style="--bar:${Number(day[key]) / max * 100}%"></span>`
+      ).join('')}</div>
+    </div>
     <div class="platform-chart-axis" aria-hidden="true"><span>${label(days[0])}</span><span>${label(days.at(-1))}</span></div>
     <details class="platform-daily"><summary>${translate('عرض القيم اليومية')}</summary>
-      <dl>${days.slice().reverse().map(day => `<div><dt>${label(day)}</dt><dd>${count.format(day[key])}</dd></div>`).join('')}</dl>
+      <table><thead><tr><th scope="col">${translate('تاريخ')}</th><th scope="col">${translate('العدد')}</th></tr></thead>
+        <tbody>${days.slice().reverse().map(day => `<tr><th scope="row">${label(day)}</th><td>${count.format(day[key])}</td></tr>`).join('')}</tbody></table>
     </details>`;
 }
 
@@ -143,7 +249,7 @@ async function showPlatformDashboard() {
     </header>
     <div class="platform-kpis">${cards.map(([label, value, sub, subValue]) => `
       <article><h3>${translate(label)}</h3><strong>${count.format(value)}</strong>
-      <p>${translate(sub)}${subValue == null ? '' : ` · ${count.format(subValue)}`}</p></article>`
+      <p>${translate(sub)}${subValue == null ? '' : ` <bdi>${count.format(subValue)}</bdi>`}</p></article>`
     ).join('')}</div>
     <section class="platform-trends">
       <h3>${translate('النمو خلال آخر 30 يومًا')}</h3>
@@ -151,13 +257,15 @@ async function showPlatformDashboard() {
       <div class="platform-series">${Object.entries(platformSeries).map(([key, label]) => {
         const movement = platformMovement(data.daily, key, data.form_tracking_started_at);
         const change = movement.partial ? translate('بدأ تتبع إنشاء النماذج مؤخرًا')
-          : movement.change === null ? translate('لا توجد بيانات للمقارنة')
-          : percent.format(movement.change);
+          : movement.change === null ? ''
+          : `${movement.change > 0 ? '↑' : movement.change < 0 ? '↓' : '•'} ${percent.format(movement.change)}`;
         return `<button type="button" data-platform-metric="${key}" aria-pressed="${key === platformMetric}">
           <span>${translate(label)}</span><strong>${count.format(movement.current)}</strong>
-          <small class="${movement.partial || movement.change === null ? '' : movement.change < 0 ? 'trend-down' : movement.change > 0 ? 'trend-up' : ''}">${change}</small>
+          <small dir="auto" class="${movement.partial || movement.change === null ? '' : movement.change < 0 ? 'trend-down' : movement.change > 0 ? 'trend-up' : ''}">${change}</small>
         </button>`;
       }).join('')}</div>
+      ${Object.keys(platformSeries).some(key => platformMovement(data.daily, key, data.form_tracking_started_at).change === null)
+        ? `<p>${translate('لا توجد بيانات للمقارنة')}</p>` : ''}
       <div id="platformChart"></div>
     </section>`;
   renderPlatformChart(data.daily, platformMetric);
@@ -328,9 +436,14 @@ $('#dashboard').addEventListener('submit', async event => {
 function mountSupportInbox(panel) {
   const inbox = document.createElement('section');
   inbox.className = 'support-inbox';
-  inbox.innerHTML = `<h3>${translate('صندوق رسائل الدعم والملاحظات')}</h3><div class="support-inbox-list"></div>`;
+  inbox.innerHTML = `<h3>${translate('صندوق رسائل الدعم والملاحظات')}</h3>
+    <label class="inbox-filter">${translate('التصنيف')} <select>
+      <option value="">${translate('الكل')}</option>
+      ${Object.entries(supportCategories).map(([key, label]) => `<option value="${key}">${translate(label)}</option>`).join('')}
+    </select></label><div class="support-inbox-list"></div>`;
   panel.append(inbox);
   loadSupportInbox(inbox, 0);
+  $('.inbox-filter select', inbox).addEventListener('change', () => loadSupportInbox(inbox, 0));
   inbox.addEventListener('click', async event => {
     const pageButton = event.target.closest('[data-support-page]');
     if (pageButton) {
@@ -347,6 +460,7 @@ function mountSupportInbox(panel) {
       if (error) throw error;
       const card = mark.closest('.support-message');
       $('.support-read-state', card).textContent = translate('مقروءة');
+      $('.support-read-state', card).classList.remove('is-unread');
       mark.remove();
       $('summary', card).focus();
     } catch (error) {
@@ -360,23 +474,30 @@ async function loadSupportInbox(inbox, page) {
   if (!platformAccess) return;
   const list = $('.support-inbox-list', inbox);
   const pageSize = 20;
+  const category = $('.inbox-filter select', inbox).value;
+  const requestId = String(Number(list.dataset.requestId || 0) + 1);
+  list.dataset.requestId = requestId;
   list.tabIndex = -1;
   list.setAttribute('aria-busy', 'true');
   for (const button of list.querySelectorAll('button')) button.disabled = true;
   try {
-    const { data, error } = await backend.from('forma_support_messages')
-      .select('id,sender_email,category,message,created_at,read_at,forma_support_replies(id,body,created_at)')
+    let query = backend.from('forma_support_messages')
+      .select('id,sender_email,category,message,created_at,read_at,forma_support_replies(id,body,created_at)');
+    if (category) query = query.eq('category', category);
+    const { data, error } = await query
       .order('created_at', { ascending: false }).order('id', { ascending: false })
       .range(page * pageSize, (page + 1) * pageSize);
+    if (!list.isConnected || list.dataset.requestId !== requestId) return;
     if (error) throw error;
-    if (!list.isConnected) return;
     const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' });
     list.innerHTML = data.slice(0, pageSize).map(message => `
       <details class="support-message">
         <summary><strong>${translate(supportCategories[message.category])}</strong>
           <bdi>${escapeHtml(message.sender_email)}</bdi>
           <time>${date.format(new Date(message.created_at))}</time>
-          <span class="support-read-state">${translate(message.read_at ? 'مقروءة' : 'جديدة')}</span>
+          <span class="support-read-state status-badge ${message.read_at ? '' : 'is-unread'}">${translate(message.read_at ? 'مقروءة' : 'جديدة')}</span>
+          <span class="inbox-preview" dir="auto">${escapeHtml(message.message.slice(0, 120))}</span>
+          <span class="btn soft">${translate('رد')}</span>
         </summary>
         <p dir="auto">${escapeHtml(message.message)}</p>
         <div class="support-thread">${renderSupportReplies(message.forma_support_replies)}</div>
@@ -393,10 +514,11 @@ async function loadSupportInbox(inbox, page) {
         ${data.length > pageSize ? `<button class="btn soft" data-support-page="${page + 1}">${translate('التالي')}</button>` : ''}
       </div>`;
   } catch (error) {
+    if (list.dataset.requestId !== requestId) return;
     console.error(error);
     list.innerHTML = `<p role="alert">${translate('تعذّر تحميل رسائل الدعم.')}</p><button class="btn soft" data-support-page="${page}">${translate('إعادة المحاولة')}</button>`;
   } finally {
-    list.removeAttribute('aria-busy');
+    if (list.dataset.requestId === requestId) list.removeAttribute('aria-busy');
   }
 }
 
@@ -435,17 +557,17 @@ $('#workspaceSelect').addEventListener('change', async event => {
   }
   $('#appView').classList.toggle('team-workspace', Boolean(teamWorkspace));
   cloudForms = [];
+  viewingArchive = false;
   $('#searchForms').value = '';
-  $('.search').classList.remove('hidden');
-  for (const tab of document.querySelectorAll('.side-links button')) {
-    tab.classList.toggle('active', tab.dataset.tab === 'forms');
-  }
-  renderDashboard();
+  showWorkspaceTab($('.side-links [data-tab="forms"]'));
   await loadForms();
 });
+let viewingArchive = false;
+
 function renderDashboard(filter = '') {
   const normalizedFilter = filter.trim().toLocaleLowerCase(locale);
-  const forms = cloudForms.filter(form => form.title.toLocaleLowerCase(locale).includes(normalizedFilter))
+  const forms = cloudForms.filter(form => Boolean(form.archived_at) === viewingArchive
+    && form.title.toLocaleLowerCase(locale).includes(normalizedFilter))
     .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
   const count = new Intl.NumberFormat(locale);
   const responses = cloudForms.reduce((sum, form) => sum + (form.responses || 0), 0);
@@ -460,12 +582,14 @@ function renderDashboard(filter = '') {
       <section class="new-form-section">
         <h2>${translate('ابدأ نموذجًا جديدًا')}</h2>
         <button class="new-form-tile" data-action="newForm"><span aria-hidden="true">+</span>${translate('نموذج فارغ')}</button>
+        <button type="button" class="btn soft" data-open-templates>${translate('القوالب')}</button>
       </section>
+      <ul class="forms-counts dashboard-counts">${stats.map(([label, value], index) => `
+        <li><span aria-hidden="true">${['▤', '✓', '▥'][index]}</span> <strong><bdi>${count.format(value)}</bdi></strong> ${translate(label)}</li>
+      `).join('')}</ul>
       <header class="forms-head recent-forms-head">
-        <h2>${translate('أحدث النماذج')}</h2>
-        <ul class="forms-counts">${stats.map(([label, value]) => `
-          <li>${translate(label)} <strong>${count.format(value)}</strong></li>`
-        ).join('')}</ul>
+        <h2>${translate(viewingArchive ? 'الأرشيف' : 'أحدث النماذج')}</h2>
+        <button class="btn soft" type="button" data-toggle-archive>${translate(viewingArchive ? 'نماذجي' : 'الأرشيف')}</button>
       </header>
       ${forms.length ? `<div class="forms-grid">${forms.map(form => {
         const closed = form.closes_at && new Date(form.closes_at) <= new Date();
@@ -480,13 +604,20 @@ function renderDashboard(filter = '') {
             ${metrics.map(([label, value]) => `<div><dt>${translate(label)}</dt><dd>${count.format(value)}</dd></div>`).join('')}
           </dl>
           <header><h3 dir="auto">${escapeHtml(form.title)}</h3><span class="form-state ${form.published && !closed ? 'is-open' : ''}">${translate(state)}</span></header>
+          ${form.cover_image && coverFormat.test(form.cover_image) ? `<img class="form-card-cover" src="${escapeHtml(form.cover_image)}" alt="" loading="lazy">` : ''}
+          <p>${translate('آخر تعديل')} <time datetime="${escapeHtml(form.updated_at)}">${formatWorkspaceDate(form.updated_at)}</time></p>
+          ${canInWorkspace('responses') && responses ? `<label class="form-response-share">${translate('حصة النموذج من الردود')}
+            <progress max="${responses}" value="${form.responses ?? 0}"></progress></label>` : ''}
           <div class="form-actions dashboard-actions">
             <button type="button" class="dashboard-edit" data-edit="${form.id}">${translate('تعديل')}</button>
             <button type="button" class="dashboard-preview" data-preview="${form.id}">${translate('معاينة')}</button>
-            ${form.published || canInWorkspace('delete') ? `<details class="form-menu">
-              <summary>${translate('المزيد')}</summary>
+            ${form.published ? `<button type="button" data-copy-published="${form.id}">${translate('نسخ الرابط')}</button>` : ''}
+            ${form.published || canInWorkspace('delete') || canInWorkspace('create') || canInWorkspace('edit') ? `<details class="form-menu">
+              <summary aria-label="${translate('المزيد')}">⋯</summary>
               <div class="form-menu-content">
                 ${form.published ? `<button type="button" data-share-form="${form.id}">${translate('مشاركة النموذج')}</button>` : ''}
+                ${canInWorkspace('create') ? `<button type="button" data-duplicate-form="${form.id}">${translate('تكرار النموذج')}</button>` : ''}
+                ${canInWorkspace('edit') ? `<button type="button" data-archive-form="${form.id}">${translate(form.archived_at ? 'استعادة من الأرشيف' : 'أرشفة النموذج')}</button>` : ''}
                 ${canInWorkspace('delete') ? `<button type="button" class="delete-form" data-delete-form="${form.id}">${translate('حذف النموذج')}</button>` : ''}
               </div>
             </details>` : ''}
@@ -495,6 +626,58 @@ function renderDashboard(filter = '') {
       }).join('')}</div>` : `<div class="empty"><p>${translate(normalizedFilter ? 'لا توجد نتائج مطابقة.' : 'لا توجد نماذج بعد.')}</p></div>`}
     </section>`;
 }
+
+function formatWorkspaceDate(value) {
+  const date = new Date(value);
+  return value && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium', timeStyle: 'short', calendar: 'gregory',
+  }).format(date) : '—';
+}
+
+$('#dashboard').addEventListener('click', async event => {
+  if (event.target.closest('[data-toggle-archive]')) {
+    viewingArchive = !viewingArchive;
+    renderDashboard($('#searchForms').value);
+  }
+  const archive = event.target.closest('[data-archive-form]');
+  if (archive && canInWorkspace('edit')) {
+    const form = cloudForms.find(item => item.id === archive.dataset.archiveForm);
+    if (!form || archive.disabled) return;
+    archive.disabled = true;
+    const archivedAt = form.archived_at ? null : new Date().toISOString();
+    try {
+      const { error } = await backend.from('forma_forms').update({ archived_at: archivedAt })
+        .eq('id', form.id).select('id').single();
+      if (error) throw error;
+      form.archived_at = archivedAt;
+      if (activeWorkspaceTab() === 'forms') renderDashboard($('#searchForms').value);
+      toast(translate(archivedAt ? 'تمت أرشفة النموذج' : 'تمت استعادة النموذج'));
+    } catch (error) {
+      if (isMissingFormColumn(error, 'archived_at')) toast(translate('فعّل تحديث مساحة العمل في Supabase أولًا.'));
+      else reportDatabaseError(error);
+    } finally {
+      archive.disabled = false;
+    }
+  }
+  if (event.target.closest('[data-open-plans]')) showWorkspaceTab($('.side-links [data-tab="settings"]'));
+  if (event.target.closest('[data-open-templates]')) showWorkspaceTab($('.side-links [data-tab="templatesApp"]'));
+  const duplicate = event.target.closest('[data-duplicate-form]');
+  if (duplicate) {
+    const form = cloudForms.find(item => item.id === duplicate.dataset.duplicateForm);
+    if (form) openBuilder(null, null, null, form);
+  }
+  const copy = event.target.closest('[data-copy-published]');
+  if (copy) {
+    const form = cloudForms.find(item => item.id === copy.dataset.copyPublished && item.published);
+    if (!form) return;
+    try {
+      await navigator.clipboard.writeText(publishedFormLink(form.id));
+      toast(translate('تم نسخ رابط النموذج'));
+    } catch {
+      showFormShare(form);
+    }
+  }
+});
 
 const deleteDialog = $('#deleteFormDialog');
 
@@ -620,13 +803,47 @@ function templateQuestions(key) {
 }
 
 function showTemplates() {
-  $('#dashboard').innerHTML = `<h2>${translate('القوالب')}</h2><div class="template-page">
-    ${Object.keys(formTemplates).map(key => `
-      <button class="form-card" data-template="${escapeHtml(key)}">
-        <h3>${translate(key)}</h3>
-        <p>${translate('استخدم هذا القالب وخصصه كما تريد')}</p>
-      </button>`).join('')}
-  </div>`;
+  const metadata = [
+    ['الأعمال', 'قِس رضا العملاء واعرف ما يحتاج إلى تحسين.', '★'],
+    ['الفعاليات', 'اجمع بيانات الحضور وتفضيلات المشاركة.', '◇'],
+    ['التوظيف', 'استقبل طلبات الوظائف والخبرات وروابط السير الذاتية.', '▤'],
+    ['التوظيف', 'تعرّف على احتياجات الفريق وجودة بيئة العمل.', '♙'],
+    ['الأعمال', 'اجمع تفاصيل الخدمة المطلوبة والموعد المناسب.', '✓'],
+    ['التعليم', 'اختبر المعرفة بأسئلة اختيار من متعدد.', '?'],
+  ];
+  const categories = [...new Set(metadata.map(([category]) => category))];
+  const dashboard = $('#dashboard');
+  dashboard.innerHTML = `<section aria-label="${translate('القوالب')}">
+    <p>${translate('اختر قالبًا جاهزًا وعاينه قبل تخصيصه.')}</p>
+    <div class="view-toolbar">
+      <label>${translate('البحث')} <input type="search" data-template-search></label>
+      <label>${translate('التصنيف')} <select data-template-category><option value="">${translate('الكل')}</option>
+        ${categories.map(category => `<option>${translate(category)}</option>`).join('')}</select></label>
+    </div>
+    <div class="template-page"></div>
+  </section>`;
+  const update = () => {
+    const query = $('[data-template-search]', dashboard).value.trim().toLocaleLowerCase(locale);
+    const categoryFilter = $('[data-template-category]', dashboard).value;
+    const cards = Object.entries(formTemplates).map(([key, items], index) => {
+      const [category, description, icon] = metadata[index];
+      if (categoryFilter && categoryFilter !== translate(category)) return '';
+      if (!`${translate(key)} ${translate(description)}`.toLocaleLowerCase(locale).includes(query)) return '';
+      return `<article class="form-card template-card"><span class="template-icon" aria-hidden="true">${icon}</span>
+        <h3>${translate(key)}</h3><p>${translate(description)}</p>
+        <p><bdi>${items.length}</bdi> ${translate('الأسئلة')} · ${translate('قرابة دقيقتين')}</p>
+        <div class="form-actions"><button type="button" class="btn primary" data-template="${escapeHtml(key)}">${translate('استخدم القالب')}</button>
+        <button type="button" class="btn soft" data-preview-template="${escapeHtml(key)}">${translate('معاينة')}</button></div></article>`;
+    }).join('');
+    $('.template-page', dashboard).innerHTML = cards || `<p class="empty">${translate('لا توجد نتائج مطابقة.')}</p>`;
+  };
+  $('[data-template-search]', dashboard).addEventListener('input', update);
+  $('[data-template-category]', dashboard).addEventListener('change', update);
+  $('.template-page', dashboard).addEventListener('click', event => {
+    const key = event.target.closest('[data-preview-template]')?.dataset.previewTemplate;
+    if (key) preview(null, { title: translate(key), questions: templateQuestions(key) });
+  });
+  update();
 }
 
 const availability = $('#formAvailability');
@@ -824,14 +1041,15 @@ $('#resetTheme').addEventListener('click', () => {
   markBuilderDirty();
 });
 
-function openBuilder(id = null, title = null, template = null) {
+function openBuilder(id = null, title = null, template = null, duplicate = null) {
   if (!canInWorkspace(id ? 'edit' : 'create')) return;
-  const savedForm = cloudForms.find(form => form.id === id);
+  const savedForm = duplicate ?? cloudForms.find(form => form.id === id);
   editing = id;
   builderDirty = false;
-  setBuilderSaveStatus(savedForm ? 'saved' : 'unsaved');
+  setBuilderSaveStatus(id ? 'saved' : 'unsaved');
   questions = savedForm ? structuredClone(savedForm.questions ?? []) : templateQuestions(template);
-  $('#formTitle').value = savedForm?.title || title || translate('نموذج بلا عنوان');
+  $('#formTitle').value = duplicate ? `${translate('نسخة من')} ${duplicate.title}`.slice(0, 250)
+    : savedForm?.title || title || translate('نموذج بلا عنوان');
   syncBuilderTitle();
   $('#welcomeTitle').value = savedForm?.welcome ?? '';
   $('#welcomeDesc').value = savedForm?.desc ?? '';
@@ -840,7 +1058,7 @@ function openBuilder(id = null, title = null, template = null) {
   $('#themeStatus').textContent = '';
   renderThemeControls();
   coverError.textContent = '';
-  showFormAvailability(savedForm?.closes_at);
+  showFormAvailability(duplicate ? null : savedForm?.closes_at);
   $('#allowMultipleResponses').checked = savedForm?.allow_multiple_responses !== false;
   renderQuestions();
   $('#questionPicker').open = false;
@@ -1048,7 +1266,7 @@ async function saveForm(publish = false) {
     builderDirty = false;
     setBuilderSaveStatus('saved');
     cloudForms = [
-      { ...record, desc: record.description, responses: existing?.responses ?? 0 },
+      { ...existing, ...record, desc: record.description, responses: existing?.responses ?? 0 },
       ...cloudForms.filter(form => form.id !== record.id),
     ];
     renderDashboard($('#searchForms').value);
@@ -1219,9 +1437,9 @@ function showSharedFormUnavailable() {
   $('#sharedFormContent').replaceChildren(message);
 }
 
-function preview(id = null) {
+function preview(id = null, template = null) {
   const saved = id && cloudForms.find(form => form.id === id);
-  const form = sharedForm || saved || {
+  const form = sharedForm || saved || template || {
     title: $('#formTitle').value,
     welcome: $('#welcomeTitle').value,
     desc: $('#welcomeDesc').value,
@@ -1276,7 +1494,7 @@ function fieldFor(question) {
   return `<input type="${type}" ${attributes}>`;
 }
 function escapeHtml(s=''){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.tab){window.scrollTo({top:0,left:0,behavior:'instant'});$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='support')showSupport();if(b.dataset.tab==='ownerAdmin')showPlatformDashboard().catch(reportDatabaseError);if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')confirmSignOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.tab)showWorkspaceTab(b);});
 
 const questionPicker = $('#questionPicker');
 questionPicker.addEventListener('click', event => {
@@ -1295,19 +1513,31 @@ questionPicker.addEventListener('click', event => {
 const subscriptionPlans = [
   { key: 'basic', name: 'بيسك', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },
   { key: 'plus', name: 'بلس', price: 49, features: ['كل مزايا بيسك', 'تصدير الردود إلى CSV', 'تخصيص ألوان النموذج وشعاره'] },
-  { key: 'pro', name: 'برو', price: 79, features: ['كل مزايا بلس', 'التعاون مع 3 أعضاء', 'توجيه المشارك حسب إجاباته'] },
+  { key: 'pro', name: 'برو', price: 79, features: ['كل مزايا بلس', 'التعاون مع 3 أعضاء', 'صلاحيات مخصصة للأعضاء'] },
 ];
 let billingPlan = 'basic';
 let billingEnabled = false;
+
+async function readWorkspacePlan() {
+  if (teamWorkspace) {
+    const { data } = await backend.rpc('forma_workspace_plan', { workspace_owner: workspaceOwner() });
+    return ['plus', 'pro'].includes(data) ? data : 'basic';
+  }
+  const { data } = await backend.from('forma_subscriptions').select('plan')
+    .eq('active', true).gt('period_end', new Date().toISOString());
+  return data?.some(item => item.plan === 'pro') ? 'pro'
+    : data?.some(item => item.plan === 'plus') ? 'plus' : 'basic';
+}
 
 function renderPlans(inSettings = false) {
   const priceFormat = new Intl.NumberFormat(locale, {
     style: 'currency', currency: 'SAR', maximumFractionDigits: 0,
   });
   return `<div class="plans-grid">${subscriptionPlans.map(plan => `
-    <article class="plan-card">
-      <h3>${translate(plan.name)}</h3>
-      <p class="plan-price"><strong>${priceFormat.format(plan.price)}</strong> <span>${translate('شهريًا')}</span></p>
+    <article class="plan-card ${inSettings && plan.key === billingPlan ? 'is-current' : ''}">
+      <h3>${translate(plan.name)} ${plan.key === 'plus' ? `<span class="status-badge plan-recommended">${translate('موصى بها')}</span>` : ''}</h3>
+      <p class="plan-price">${plan.price ? `<strong><bdi>${priceFormat.format(plan.price)}</bdi></strong> <span>${translate('شهريًا')}</span>`
+        : `<strong>${translate('مجانًا')}</strong>`}</p>
       <ul>${plan.features.map(feature => `<li>${translate(feature)}</li>`).join('')}</ul>
       ${renderPlanAction(plan, inSettings)}
     </article>`).join('')}</div>`;
@@ -1317,7 +1547,7 @@ function renderPlanAction(plan, inSettings) {
   if (inSettings && plan.key === billingPlan) return `<p class="plan-status">${translate('خطتك الحالية')}</p>`;
   if (!plan.price && !inSettings) return `<button class="btn primary" data-action="signup">${translate('ابدأ مجاناً')}</button>`;
   if (inSettings && billingEnabled && billingPlan === 'basic' && plan.price) {
-    return `<button class="btn primary" data-subscribe="${plan.key}">${translate('اشتراك')}</button>`;
+    return `<button class="btn primary" data-subscribe="${plan.key}">${translate(plan.key === 'plus' ? 'الترقية إلى بلس' : 'الترقية إلى برو')}</button>`;
   }
   if (plan.price && (!inSettings || !billingEnabled)) {
     return `<p class="plan-status">${translate('مقترحة · غير متاحة للاشتراك حاليًا')}</p>`;
@@ -1338,6 +1568,10 @@ async function refreshBilling(settings) {
   billingEnabled = !subscriptions.error && !availability.error && availability.data?.enabled === true;
   const currentPlan = subscriptionPlans.find(item => item.key === billingPlan);
   $('#currentBillingPlan').textContent = translate(currentPlan.name);
+  const subscription = plans.find(item => item.plan === billingPlan);
+  $('#billingPeriod').textContent = subscription
+    ? `${translate(subscription.cancel_at_period_end ? 'ينتهي في' : 'يتجدد في')} ${formatWorkspaceDate(subscription.period_end)}`
+    : '';
   $('#settingsBillingPlans').innerHTML = renderPlans(true);
   const notice = $('#billingNotice');
   const returned = new URLSearchParams(location.search).get('billing') === 'return';
@@ -1378,7 +1612,6 @@ function showSettings() {
   billingEnabled = false;
 
   $('#dashboard').innerHTML = `
-    <h2>${translate('الإعدادات')}</h2>
     <div class="settings-grid">
       <section class="settings-card">
         <h3>${translate('معلومات الحساب')}</h3>
@@ -1388,8 +1621,21 @@ function showSettings() {
           <dt>${translate('البريد الإلكتروني')}</dt>
           <dd><bdi>${escapeHtml(profile.email)}</bdi></dd>
           <dt>${translate('حالة البريد الإلكتروني')}</dt>
-          <dd>${translate(account.email_confirmed_at ? 'تم التحقق' : 'بانتظار التحقق')}</dd>
+          <dd><span class="status-badge ${account.email_confirmed_at ? 'is-verified' : ''}">${account.email_confirmed_at ? '✓ ' : ''}${translate(account.email_confirmed_at ? 'تم التحقق' : 'بانتظار التحقق')}</span></dd>
         </dl>
+        <details><summary>${translate('تعديل معلومات الحساب')}</summary>
+          <form class="settings-edit" data-account-setting="profile">
+            <label>${translate('الاسم الكامل')}<input name="name" value="${escapeHtml(profile.name)}" required maxlength="150" autocomplete="name"></label>
+            <label>${translate('البريد الإلكتروني')}<input type="email" name="email" value="${escapeHtml(profile.email)}" required dir="ltr" autocomplete="email"></label>
+            <button class="btn soft" type="submit">${translate('حفظ')}</button><p role="status"></p>
+          </form>
+        </details>
+        <details><summary>${translate('الأمان')}</summary>
+          <form class="settings-edit" data-account-setting="password">
+            <label>${translate('كلمة المرور الجديدة')}<input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
+            <button class="btn soft" type="submit">${translate('تغيير كلمة المرور')}</button><p role="status"></p>
+          </form>
+        </details>
       </section>
       <section class="settings-card">
         <h3>${translate('الاشتراك')}</h3>
@@ -1397,19 +1643,83 @@ function showSettings() {
           <dt>${translate('الخطة الحالية')}</dt>
           <dd id="currentBillingPlan">${translate(subscriptionPlans[0].name)}</dd>
         </dl>
+        <p id="billingPeriod"></p>
+        ${!teamWorkspace ? `<p>${translate('إجمالي النماذج')} <bdi>${cloudForms.length}</bdi> · ${translate('إجمالي الردود')} <bdi>${cloudForms.reduce((sum, form) => sum + (form.responses ?? 0), 0)}</bdi></p>` : ''}
+        <a href="#settingsBillingPlans">${translate('عرض الباقات')}</a>
         <p id="billingNotice" role="status"></p>
       </section>
     </div>
     <section class="settings-plans">
       <h3>${translate('خطط FORMA')}</h3>
       <div id="settingsBillingPlans">${renderPlans(true)}</div>
+    </section>
+    <section class="settings-card workspace-preferences">
+      <h3>${translate('المظهر')}</h3>
+      <label><input type="checkbox" data-workspace-dark ${workspaceDark ? 'checked' : ''}> ${translate('الوضع الداكن')}</label>
     </section>`;
   refreshBilling($('#settingsBillingPlans')).catch(reportDatabaseError);
+}
+
+$('#dashboard').addEventListener('change', event => {
+  if (!event.target.matches('[data-workspace-dark]')) return;
+  workspaceDark = event.target.checked;
+  $('#appView').classList.toggle('workspace-dark', workspaceDark);
+  try { localStorage.setItem('forma_workspace_dark', String(workspaceDark)); } catch {}
+});
+
+$('#dashboard').addEventListener('submit', async event => {
+  const form = event.target.closest('[data-account-setting]');
+  if (!form) return;
+  event.preventDefault();
+  const button = $('button[type="submit"]', form);
+  if (button.disabled) return;
+  const status = $('[role="status"]', form);
+  const fields = new FormData(form);
+  const profile = form.dataset.accountSetting === 'profile';
+  const email = profile ? String(fields.get('email')).trim().toLowerCase() : '';
+  const changeEmail = profile && email !== account.email.toLowerCase();
+  const name = profile ? String(fields.get('name')).trim() : '';
+  if (profile && !name) return;
+  button.disabled = true;
+  try {
+    const { data, error } = await backend.auth.updateUser(profile
+      ? { data: { name }, ...(changeEmail ? { email } : {}) }
+      : { password: fields.get('password') }, { emailRedirectTo: siteUrl });
+    if (error) throw error;
+    account = data.user;
+    if (profile) {
+      $('#userName').textContent = user().name;
+      $('#userEmail').textContent = account.email;
+      const firstName = displayFirstName(user().name);
+      $('#helloName').textContent = firstName;
+      $('#avatar').textContent = firstName[0] || 'F';
+    } else form.reset();
+    status.textContent = translate(changeEmail ? 'راجع بريدك لتأكيد تغيير العنوان.' : 'تم حفظ التغييرات.');
+  } catch (error) {
+    console.error(error);
+    status.textContent = translate('تعذّر الحفظ');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+const teamRoles = {
+  'مشاهد': ['responses'],
+  'محرر': ['create', 'edit', 'responses'],
+  'مشرف': Object.keys(teamPermissions),
+};
+
+function teamRole(permissions) {
+  return Object.entries(teamRoles).find(([, values]) =>
+    values.length === permissions.length && values.every(value => permissions.includes(value)))?.[0] ?? 'مخصص';
 }
 
 function teamPermissionFields(selected = []) {
   return `<fieldset class="team-permissions">
     <legend>${translate('الصلاحيات')}</legend>
+    <label>${translate('الدور')} <select data-team-role>
+      ${['مخصص', ...Object.keys(teamRoles)].map(role => `<option value="${escapeHtml(role)}" ${role === teamRole(selected) ? 'selected' : ''}>${translate(role)}</option>`).join('')}
+    </select></label>
     <label><input type="checkbox" data-all-permissions ${selected.length === Object.keys(teamPermissions).length ? 'checked' : ''}> ${translate('كل الصلاحيات')}</label>
     ${Object.entries(teamPermissions).map(([value, label]) => `
       <label><input type="checkbox" name="permission" value="${value}" ${selected.includes(value) ? 'checked' : ''}> ${translate(label)}</label>
@@ -1421,33 +1731,54 @@ async function showUsers() {
   if (teamWorkspace) return;
   const dashboard = $('#dashboard');
   dashboard.innerHTML = `
-    <h2>${translate('المستخدمون')}</h2>
     <div class="team-grid">
       <form class="settings-card team-user-form" data-team-user-form>
         <h3>${translate('إضافة مستخدم')}</h3>
-        <p>${translate('أضف البريد الذي يستخدمه زميلك في FORMA. تظهر له مساحة العمل بعد التحقق من بريده وتسجيل الدخول.')}</p>
-        <label>${translate('البريد الإلكتروني')}<input type="email" name="email" required maxlength="254" autocomplete="off"></label>
+        <p>${translate('أضف البريد الذي يستخدمه زميلك في FORMA. تظهر له مساحة العمل بعد التحقق من بريده وتسجيل الدخول.')
+          .replace('FORMA', '<bdi>FORMA</bdi>')}</p>
+        <label>${translate('البريد الإلكتروني')}<input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="name@example.com" dir="ltr"></label>
         ${teamPermissionFields()}
-        <button class="btn primary" type="submit">${translate('إضافة مستخدم')}</button>
+        <button class="btn primary" type="submit" disabled>${translate('إضافة مستخدم')}</button>
         <p class="team-status" role="status"></p>
       </form>
       <section class="settings-card">
-        <h3>${translate('مستخدمو مساحة العمل')}</h3>
+        <h3>${translate('مستخدمو مساحة العمل')} <bdi id="teamMemberCount"></bdi></h3>
         <div id="teamUserList" aria-busy="true"></div>
       </section>
     </div>`;
   const list = $('#teamUserList');
-  const { data, error } = await backend.from('forma_team_users')
-    .select('email,permissions').eq('owner_id', account.id).order('email');
+  const addForm = $('[data-team-user-form]', dashboard);
+  const [plan, directory] = await Promise.all([readWorkspacePlan(), backend.rpc('forma_team_directory')]);
+  const { data, error } = directory.error?.code === 'PGRST202' ? await backend.from('forma_team_users')
+    .select('email,permissions').eq('owner_id', account.id).order('email') : directory;
   if (!list.isConnected) return;
   list.removeAttribute('aria-busy');
   if (error) {
     list.textContent = translate('تعذّر تحميل المستخدمين. تأكد من تطبيق تحديث المستخدمين في Supabase.');
     return;
   }
+  $('#teamMemberCount').textContent = `${data.length} / 3`;
+  addForm.dataset.canInvite = String(plan === 'pro' && data.length < 3);
+  if (addForm.dataset.canInvite !== 'true') {
+    $('.team-status', addForm).textContent = translate(plan === 'pro' ? 'وصلت إلى حد الأعضاء.' : 'إضافة الأعضاء متاحة في باقة برو.');
+    if (plan !== 'pro') $('.team-status', addForm).insertAdjacentHTML('afterend',
+      `<button type="button" class="btn soft" data-open-plans>${translate('عرض الباقات')}</button>`);
+  }
+  const emailInput = $('input[name="email"]', addForm);
+  const submit = $('button[type="submit"]', addForm);
+  const validateInvitation = () => {
+    submit.disabled = addForm.dataset.canInvite !== 'true' || !emailInput.validity.valid;
+  };
+  emailInput.addEventListener('input', validateInvitation);
+  validateInvitation();
   list.innerHTML = data.length ? data.map(member => `
     <details class="team-member">
-      <summary><bdi>${escapeHtml(member.email)}</bdi></summary>
+      <summary><span class="member-avatar" aria-hidden="true">${escapeHtml((member.display_name || member.email)[0].toUpperCase())}</span>
+        <span><strong><bdi>${escapeHtml(member.display_name || member.email)}</bdi></strong>
+          ${member.display_name ? `<small><bdi>${escapeHtml(member.email)}</bdi></small>` : ''}</span>
+        <span class="status-badge">${translate(teamRole(member.permissions))}</span>
+        ${member.active == null ? '' : `<span class="status-badge ${member.active ? 'is-verified' : ''}">${translate(member.active ? 'نشط' : 'مدعو')}</span>`}
+      </summary>
       <form class="team-user-form" data-team-user-form data-edit-email="${escapeHtml(member.email)}">
         ${teamPermissionFields(member.permissions)}
         <div class="form-actions">
@@ -1457,6 +1788,10 @@ async function showUsers() {
         <p class="team-status" role="status"></p>
       </form>
     </details>`).join('') : `<p>${translate('لا يوجد مستخدمون مضافون بعد.')}</p>`;
+  for (const fieldset of list.querySelectorAll('.team-permissions')) {
+    const checked = fieldset.querySelectorAll('[name="permission"]:checked').length;
+    $('[data-all-permissions]', fieldset).indeterminate = checked > 0 && checked < Object.keys(teamPermissions).length;
+  }
 }
 
 $('#dashboard').addEventListener('change', event => {
@@ -1464,10 +1799,15 @@ $('#dashboard').addEventListener('change', event => {
   if (!fieldset) return;
   const all = $('[data-all-permissions]', fieldset);
   const items = [...fieldset.querySelectorAll('[name="permission"]')];
+  const role = $('[data-team-role]', fieldset);
   if (event.target === all) items.forEach(item => { item.checked = all.checked; });
+  if (event.target === role && teamRoles[role.value]) {
+    items.forEach(item => { item.checked = teamRoles[role.value].includes(item.value); });
+  }
   const count = items.filter(item => item.checked).length;
   all.checked = count === items.length;
   all.indeterminate = count > 0 && count < items.length;
+  if (event.target !== role) role.value = teamRole(items.filter(item => item.checked).map(item => item.value));
 });
 
 $('#dashboard').addEventListener('submit', async event => {
@@ -1475,6 +1815,7 @@ $('#dashboard').addEventListener('submit', async event => {
   if (!form) return;
   event.preventDefault();
   if (teamWorkspace) return;
+  if (!form.dataset.editEmail && form.dataset.canInvite !== 'true') return;
   const data = new FormData(form);
   const email = (form.dataset.editEmail ?? data.get('email')).trim().toLowerCase();
   const status = $('.team-status', form);
@@ -1532,14 +1873,16 @@ $('#dashboard').addEventListener('click', async event => {
 async function showResponses() {
   if (!canInWorkspace('responses')) return;
   const dashboard = $('#dashboard');
-  dashboard.innerHTML = `<h2>${translate('الردود')}</h2><div class="response-list" aria-busy="true"></div>`;
+  dashboard.innerHTML = `<div class="response-list" aria-busy="true"><p role="status">${translate('جارٍ تحميل الردود…')}</p></div>`;
   const list = $('.response-list', dashboard);
   const ownerId = workspaceOwner();
   const groups = new Map();
+  const closedForms = new Set(cloudForms.filter(form => form.closes_at && new Date(form.closes_at) <= new Date()).map(form => form.id));
+  const planRequest = readWorkspacePlan().catch(() => 'basic');
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await backend.from('forma_responses')
-      .select('*,forma_forms!inner(title,welcome,description,questions)')
+      .select('*,forma_forms!inner(title,welcome,description,questions,published)')
       .eq('forma_forms.owner_id', ownerId)
       .order('submitted_at', { ascending: false })
       .order('id', { ascending: false })
@@ -1562,6 +1905,8 @@ async function showResponses() {
     for (const response of data) {
       const group = groups.get(response.form_id) ?? {
         title: response.forma_forms?.title ?? response.form_snapshot?.title ?? translate('نموذج بلا عنوان'),
+        status: !response.forma_forms?.published ? 'draft'
+          : closedForms.has(response.form_id) ? 'closed' : 'published',
         responses: [],
       };
       group.responses.push(response);
@@ -1569,36 +1914,149 @@ async function showResponses() {
     }
     if (data.length < pageSize) break;
   }
+  const plan = await planRequest;
+  if (!list.isConnected || ownerId !== workspaceOwner()) return;
   list.removeAttribute('aria-busy');
   if (!groups.size) {
     list.innerHTML = `<h3>${translate('لا توجد ردود جديدة بعد')}</h3>`;
     return;
   }
-  list.innerHTML = `
-    <label class="response-filter">${translate('تصفية حسب النموذج')}
-      <select><option value="">${translate('كل النماذج')}</option>
-        ${[...groups].map(([id, group]) => `<option value="${escapeHtml(id)}">${escapeHtml(group.title)} · ${group.responses.length}</option>`).join('')}
-      </select>
-    </label>
-    ${[...groups].map(([id, group]) => `
-      <section class="response-group" data-response-group="${escapeHtml(id)}">
-        <h3><bdi>${escapeHtml(group.title)}</bdi> <span>${translate('الردود')} · ${group.responses.length}</span>
-          <button class="btn soft" type="button" data-export-responses>${translate('مشاركة ملف الردود')}</button>
+  list.innerHTML = `<div class="view-toolbar">
+    <label>${translate('البحث في الردود')} <input type="search" data-response-search></label>
+    <label>${translate('تصفية حسب النموذج')} <select data-response-form><option value="">${translate('كل النماذج')}</option>
+      ${[...groups].map(([id, group]) => `<option value="${escapeHtml(id)}">${escapeHtml(group.title)}</option>`).join('')}
+    </select></label>
+    <label>${translate('حالة النموذج')} <select data-response-state><option value="">${translate('الكل')}</option>
+      <option value="published">${translate('منشور')}</option><option value="closed">${translate('مغلق')}</option><option value="draft">${translate('مسودة')}</option>
+    </select></label>
+    <label>${translate('من تاريخ')} <input type="date" data-response-from></label>
+    <label>${translate('إلى تاريخ')} <input type="date" data-response-to></label>
+    <label>${translate('العرض')} <select data-response-view><option value="table">${translate('جدول')}</option><option value="cards">${translate('بطاقات')}</option></select></label>
+    <label>${translate('ترتيب الردود')} <select data-response-sort><option value="newest">${translate('الأحدث أولًا')}</option><option value="oldest">${translate('الأقدم أولًا')}</option></select></label>
+  </div><div data-response-results></div>`;
+  const pages = new Map();
+  const selection = new Set();
+  const canDelete = !teamWorkspace;
+  const results = $('[data-response-results]', list);
+  const render = () => {
+    const query = $('[data-response-search]', list).value.trim().toLocaleLowerCase(locale);
+    const selected = $('[data-response-form]', list).value;
+    const state = $('[data-response-state]', list).value;
+    const from = $('[data-response-from]', list).value;
+    const to = $('[data-response-to]', list).value;
+    const view = $('[data-response-view]', list).value;
+    const sort = $('[data-response-sort]', list).value;
+    results.dataset.view = view;
+    results.innerHTML = [...groups].map(([id, group]) => {
+      if ((selected && id !== selected) || (state && group.status !== state)) return '';
+      const filtered = group.responses.map((response, index) => ({ response, number: group.responses.length - index }))
+        .filter(({ response }) => {
+          const sent = new Date(response.submitted_at);
+          if ((from && sent < new Date(from + 'T00:00:00')) || (to && sent > new Date(to + 'T23:59:59.999'))) return false;
+          if (!query) return true;
+          const questions = (response.form_snapshot ?? response.forma_forms)?.questions ?? [];
+          const text = questions.map(question => {
+            const answer = response.answers?.[question.id];
+            return `${question.title} ${answer?.attachment_name ?? responseAnswerLabel(question, answer)}`;
+          }).join(' ');
+          return `${group.title} ${text} ${JSON.stringify(response.answers)}`.toLocaleLowerCase(locale).includes(query);
+        });
+      if (!filtered.length) return '';
+      if (sort === 'oldest') filtered.reverse();
+      const page = Math.min(pages.get(id) ?? 0, Math.ceil(filtered.length / 20) - 1);
+      return `<section class="response-group" data-response-group="${escapeHtml(id)}">
+        <h3><bdi>${escapeHtml(group.title)}</bdi><span>${translate('الردود')} <bdi>${filtered.length}</bdi></span>
+          ${plan !== 'basic' ? `<button class="btn soft" type="button" data-export-responses>${translate('تصدير CSV')}</button>`
+            : `<button class="btn soft" type="button" data-open-plans><span aria-hidden="true">🔒</span> ${translate('تصدير CSV')} <span class="status-badge">${translate('بلس')}</span></button>`}
         </h3>
-        ${group.responses.map((response, index) => renderResponse(response, group.responses.length - index)).join('')}
-      </section>`).join('')}`;
-  $('.response-filter select', list).addEventListener('change', event => {
-    const selected = event.target.value;
-    for (const section of list.querySelectorAll('[data-response-group]')) {
-      section.hidden = Boolean(selected && section.dataset.responseGroup !== selected);
-    }
+        ${canDelete ? `<button class="btn soft" type="button" data-delete-responses ${filtered.some(({ response }) => selection.has(response.id)) ? '' : 'disabled'}>${translate('حذف الردود المحددة')}</button>` : ''}
+        ${view === 'table' ? `<table class="response-table"><thead><tr>
+          ${canDelete ? `<th scope="col">${translate('تحديد')}</th>` : ''}
+          <th scope="col">${translate('الرد رقم')}</th><th scope="col">${translate('وقت الإرسال')}</th>
+          </tr></thead><tbody>` : ''}
+        ${filtered.slice(page * 20, page * 20 + 20).map(({ response, number }) => {
+          const checkbox = canDelete ? `<input type="checkbox" class="response-select" value="${escapeHtml(response.id)}"
+            aria-label="${translate('تحديد الرد')} ${number}" ${selection.has(response.id) ? 'checked' : ''}>` : '';
+          return view === 'table'
+            ? `<tr>${canDelete ? `<td>${checkbox}</td>` : ''}<td>${renderResponse(response, number, false)}</td>
+                <td><time datetime="${escapeHtml(response.submitted_at)}">${formatWorkspaceDate(response.submitted_at)}</time></td></tr>`
+            : `<div class="response-row">${checkbox}${renderResponse(response, number)}</div>`;
+        }).join('')}
+        ${view === 'table' ? '</tbody></table>' : ''}
+        ${filtered.length > 20 ? `<div class="response-pagination">
+          <button class="btn soft" data-response-page="${page - 1}" ${page ? '' : 'disabled'}>${translate('السابق')}</button>
+          <bdi>${page + 1} / ${Math.ceil(filtered.length / 20)}</bdi>
+          <button class="btn soft" data-response-page="${page + 1}" ${(page + 1) * 20 < filtered.length ? '' : 'disabled'}>${translate('التالي')}</button>
+        </div>` : ''}
+      </section>`;
+    }).join('') || `<p class="empty">${translate('لا توجد نتائج مطابقة.')}</p>`;
+  };
+  $('.view-toolbar', list).addEventListener('input', () => { pages.clear(); selection.clear(); render(); });
+  results.addEventListener('change', event => {
+    const checkbox = event.target.closest('.response-select');
+    if (!checkbox) return;
+    if (checkbox.checked) selection.add(checkbox.value);
+    else selection.delete(checkbox.value);
+    const section = checkbox.closest('[data-response-group]');
+    const group = groups.get(section.dataset.responseGroup);
+    $('[data-delete-responses]', section).disabled = !group.responses.some(response => selection.has(response.id));
   });
   list.addEventListener('click', event => {
+    const remove = event.target.closest('[data-delete-responses]');
+    if (remove && !remove.disabled && canDelete && !teamWorkspace && ownerId === workspaceOwner()) {
+      const group = groups.get(remove.closest('[data-response-group]').dataset.responseGroup);
+      confirmResponseDeletion(group.responses.filter(response => selection.has(response.id)).map(response => response.id));
+      return;
+    }
+    const page = event.target.closest('[data-response-page]');
+    if (page && !page.disabled) {
+      pages.set(page.closest('[data-response-group]').dataset.responseGroup, Number(page.dataset.responsePage));
+      render();
+      return;
+    }
     const button = event.target.closest('[data-export-responses]');
-    if (!button || button.disabled || ownerId !== workspaceOwner() || !canInWorkspace('responses')) return;
+    if (!button || button.disabled || plan === 'basic' || ownerId !== workspaceOwner() || !canInWorkspace('responses')) return;
     const section = button.closest('[data-response-group]');
     shareResponseFile(groups.get(section.dataset.responseGroup), button);
   });
+  render();
+}
+
+function confirmResponseDeletion(ids) {
+  if (!ids.length) return;
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby', 'responseDeleteTitle');
+  dialog.innerHTML = `<form class="settings-edit">
+    <h2 id="responseDeleteTitle">${translate('حذف الردود المحددة')}</h2>
+    <p>${translate('سيتم حذف الردود المحددة ومرفقاتها نهائيًا.')} <bdi>${ids.length}</bdi></p>
+    <div class="form-actions"><button class="btn soft" type="button" data-close autofocus>${translate('إلغاء')}</button>
+      <button class="btn primary" type="submit">${translate('حذف')}</button></div><p role="alert"></p>
+  </form>`;
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  $('form', dialog).addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = $('[type="submit"]', dialog);
+    if (button.disabled) return;
+    button.disabled = $('[data-close]', dialog).disabled = true;
+    try {
+      const { error } = await backend.rpc('forma_delete_responses', { response_ids: ids });
+      if (error) throw error;
+      dialog.close();
+      if (activeWorkspaceTab() === 'responses') showResponses().catch(reportDatabaseError);
+      loadForms().catch(reportDatabaseError);
+    } catch (error) {
+      console.error(error);
+      $('[role="alert"]', dialog).textContent = translate(error.code === 'PGRST202'
+        ? 'فعّل تحديث مساحة العمل في Supabase أولًا.' : 'تعذّر الحفظ');
+    } finally {
+      button.disabled = $('[data-close]', dialog).disabled = false;
+    }
+  });
+  dialog.addEventListener('cancel', event => {
+    if ($('[type="submit"]', dialog).disabled) event.preventDefault();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 function responseCsvCell(value) {
@@ -1660,7 +2118,7 @@ async function shareResponseFile(group, button) {
   }
 }
 
-function renderResponse(response, number) {
+function renderResponse(response, number, includeDate = true) {
     const form = response.form_snapshot ?? response.forma_forms;
     const answers = response.answers ?? {};
     const rows = (form?.questions ?? []).map(question => {
@@ -1679,12 +2137,12 @@ function renderResponse(response, number) {
     return `<details class="response-details">
       <summary>
         <strong>${translate('الرد رقم')} ${number}</strong>
-        <time datetime="${escapeHtml(response.submitted_at)}">${new Date(response.submitted_at).toLocaleString(locale)}</time>
+        ${includeDate ? `<time datetime="${escapeHtml(response.submitted_at)}">${formatWorkspaceDate(response.submitted_at)}</time>` : ''}
       </summary>
       <div class="response-body">
         ${form?.welcome ? `<h3>${escapeHtml(form.welcome)}</h3>` : ''}
         ${form?.description ? `<p>${escapeHtml(form.description)}</p>` : ''}
-        ${response.form_snapshot ? '' : `<p class="response-note">${translate('هذا الرد سابق لحفظ نسخة الاستبيان، وقد تظهر الأسئلة بصيغتها الحالية.')}</p>`}
+        ${response.form_snapshot ? '' : `<p class="response-note"><span aria-hidden="true">ⓘ</span> ${translate('سُجّل هذا الرد قبل حفظ نسخ النماذج. تظهر الأسئلة بصيغتها الحالية.')}</p>`}
         ${rows.length ? `<dl>${rows.join('')}</dl>` : `<p>${translate('لا توجد إجابات في هذا الرد.')}</p>`}
       </div>
     </details>`;
@@ -1920,7 +2378,7 @@ async function submitPreview(event) {
 }
 $('#livePreview').addEventListener('submit', submitPreview);
 $('#sharedFormContent').addEventListener('submit', submitPreview);
-$('#searchForms').addEventListener('input', event => renderDashboard(event.target.value));
+$('#searchForms').addEventListener('input', event => { if (activeWorkspaceTab() === 'forms') renderDashboard(event.target.value); });
 $('#builderDialog').addEventListener('cancel', event => {
   event.preventDefault();
   if (questionPicker.open && !$('#builderQuestionsPane').hidden) {

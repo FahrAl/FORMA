@@ -1534,21 +1534,32 @@ async function showResponses() {
   const dashboard = $('#dashboard');
   dashboard.innerHTML = `<h2>${translate('الردود')}</h2><div class="response-list" aria-busy="true"></div>`;
   const list = $('.response-list', dashboard);
-  const { data, error } = await backend.from('forma_responses')
-    .select('*,forma_forms!inner(title,welcome,description,questions)')
-    .eq('forma_forms.owner_id', workspaceOwner())
-    .order('submitted_at', { ascending: false });
-  if (list.isConnected) list.removeAttribute('aria-busy');
-  if (error) return reportDatabaseError(error);
+  const ownerId = workspaceOwner();
   const groups = new Map();
-  for (const response of data) {
-    const group = groups.get(response.form_id) ?? {
-      title: response.forma_forms?.title ?? response.form_snapshot?.title ?? translate('نموذج بلا عنوان'),
-      responses: [],
-    };
-    group.responses.push(response);
-    groups.set(response.form_id, group);
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await backend.from('forma_responses')
+      .select('id,form_id,submitted_at,form_snapshot,answers,forma_forms!inner(title,welcome,description,questions)')
+      .eq('forma_forms.owner_id', ownerId)
+      .order('submitted_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (!list.isConnected || ownerId !== workspaceOwner()) return;
+    if (error) {
+      list.removeAttribute('aria-busy');
+      return reportDatabaseError(error);
+    }
+    for (const response of data) {
+      const group = groups.get(response.form_id) ?? {
+        title: response.forma_forms?.title ?? response.form_snapshot?.title ?? translate('نموذج بلا عنوان'),
+        responses: [],
+      };
+      group.responses.push(response);
+      groups.set(response.form_id, group);
+    }
+    if (data.length < pageSize) break;
   }
+  list.removeAttribute('aria-busy');
   if (!groups.size) {
     list.innerHTML = `<h3>${translate('لا توجد ردود جديدة بعد')}</h3>`;
     return;
@@ -1561,7 +1572,9 @@ async function showResponses() {
     </label>
     ${[...groups].map(([id, group]) => `
       <section class="response-group" data-response-group="${escapeHtml(id)}">
-        <h3><bdi>${escapeHtml(group.title)}</bdi> <span>${translate('الردود')} · ${group.responses.length}</span></h3>
+        <h3><bdi>${escapeHtml(group.title)}</bdi> <span>${translate('الردود')} · ${group.responses.length}</span>
+          <button class="btn soft" type="button" data-export-responses>${translate('مشاركة ملف الردود')}</button>
+        </h3>
         ${group.responses.map((response, index) => renderResponse(response, group.responses.length - index)).join('')}
       </section>`).join('')}`;
   $('.response-filter select', list).addEventListener('change', event => {
@@ -1570,6 +1583,71 @@ async function showResponses() {
       section.hidden = Boolean(selected && section.dataset.responseGroup !== selected);
     }
   });
+  list.addEventListener('click', event => {
+    const button = event.target.closest('[data-export-responses]');
+    if (!button || button.disabled || ownerId !== workspaceOwner() || !canInWorkspace('responses')) return;
+    const section = button.closest('[data-response-group]');
+    shareResponseFile(groups.get(section.dataset.responseGroup), button);
+  });
+}
+
+function responseCsvCell(value) {
+  const text = String(value ?? '');
+  // Keep user-entered spreadsheet formulas as literal text.
+  const safe = /^(?:\s*[=+\-@]|[\t\r\n])/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+function responseCsv(responses) {
+  const columns = new Map();
+  const rows = responses.map(response => {
+    const form = response.form_snapshot ?? response.forma_forms;
+    const answers = response.answers ?? {};
+    const values = new Map();
+    const questionIds = new Set();
+    for (const question of form?.questions ?? []) {
+      questionIds.add(String(question.id));
+      const key = JSON.stringify([question.id, question.title]);
+      columns.set(key, question.title);
+      const answer = answers[question.id];
+      values.set(key, answer?.attachment_name ?? (answer == null || answer === '' ? '' : responseAnswerLabel(question, answer)));
+    }
+    for (const [id, answer] of Object.entries(answers)) {
+      if (questionIds.has(id) || answer == null || answer === '') continue;
+      const key = JSON.stringify([id]);
+      columns.set(key, `${translate('سؤال لم يعد موجودًا')} (${id})`);
+      values.set(key, answer?.attachment_name ?? String(answer));
+    }
+    return { submittedAt: response.submitted_at, values };
+  });
+  const headers = [translate('وقت الإرسال'), ...columns.values()];
+  const records = rows.map(row => [row.submittedAt, ...Array.from(columns.keys(), key => row.values.get(key))]);
+  return '\uFEFF' + [headers, ...records].map(row => row.map(responseCsvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+async function shareResponseFile(group, button) {
+  button.disabled = true;
+  try {
+    const name = group.title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim().slice(0, 100);
+    const file = new File([responseCsv(group.responses)], `${name || 'FORMA'}-responses.csv`, { type: 'text/csv;charset=utf-8' });
+    const files = [file];
+    if (navigator.canShare?.({ files }) && navigator.share) {
+      try {
+        await navigator.share({ files, title: group.title });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+    }
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function renderResponse(response, number) {

@@ -325,6 +325,8 @@ for (const row of [
   ['تصفية حسب النموذج', 'Filter by form', 'Filtrar por formulario', 'Nach Formular filtern', 'Forma göre filtrele'],
   ['كل النماذج', 'All forms', 'Todos los formularios', 'Alle Formulare', 'Tüm formlar'],
   ['الرد رقم', 'Response', 'Respuesta', 'Antwort', 'Yanıt'],
+  ['وقت الإرسال', 'Submitted at', 'Fecha de envío', 'Gesendet am', 'Gönderim zamanı'],
+  ['مشاركة ملف الردود', 'Share response file', 'Compartir archivo de respuestas', 'Antwortdatei teilen', 'Yanıt dosyasını paylaş'],
   ['رفع مرفق', 'File upload', 'Subir archivo', 'Datei-Upload', 'Dosya yükleme'],
   ['تنزيل المرفق', 'Download attachment', 'Descargar archivo', 'Anhang herunterladen', 'Eki indir'],
   ['PDF أو PNG أو JPG · الحد الإجمالي 2 ميغابايت', 'PDF, PNG or JPG · 2 MB total', 'PDF, PNG o JPG · 2 MB en total', 'PDF, PNG oder JPG · insgesamt 2 MB', 'PDF, PNG veya JPG · toplam 2 MB'],

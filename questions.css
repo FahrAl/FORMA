@@ -447,10 +447,10 @@ body:has(#homeView:not(.hidden)):not(.shared-form-page body) > .nav {
 #landingPlans .plan-card:nth-child(2) { background:var(--forma-blue); color:white; border-color:var(--forma-blue); }
 #landingPlans .plan-card:nth-child(2) :is(.plan-price,.plan-price strong,.plan-status) { color:#f0f3ff; }
 #landingPlans .plan-card:first-child .primary { box-shadow:none; }
-.forma-faq { padding:clamp(2.75rem,7vw,5rem) 0; background:#eff2f9; }
+.forma-faq { margin:0 auto clamp(1rem,3vw,2rem); width:min(1160px,calc(100% - 24px)); padding:clamp(2.75rem,7vw,5rem) 0; background:#eff2f9; border-radius:clamp(20px,4vw,40px); }
 .forma-faq .wrap { max-width:49rem; }
 .forma-faq h2 { text-align:center; margin:0 0 1.5rem; }
-.forma-faq details { margin:.7rem 0; padding:.2rem 1rem; background:white; border:1px solid var(--line); border-radius:14px; }
+.forma-faq details { margin:.7rem 0; padding:.2rem 1rem; background:white; border:1px solid var(--line); border-radius:25px; }
 .forma-faq summary { display:flex; align-items:center; justify-content:space-between; gap:.55rem; min-height:3rem; list-style:none; cursor:pointer; font-weight:600; }
 .forma-faq summary::-webkit-details-marker { display:none; }
 .forma-faq summary::after { content:'+'; display:grid; place-items:center; flex:0 0 1.7rem; height:1.7rem; background:var(--soft); color:var(--forma-blue); border-radius:50%; }
@@ -468,7 +468,10 @@ body:has(#homeView:not(.hidden)):not(.shared-form-page body) > .nav {
 .new-form-section { background:linear-gradient(130deg,var(--forma-blue),var(--forma-navy)); color:white; border:0; }
 .new-form-tile { color:var(--ink); }
 .new-form-tile span { background:#ffeddd; color:#88400d; }
-.dashboard-thumbnail { background:#eaf0ff; }
+.form-card-metrics { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:.4rem; margin:0; padding:.45rem; background:#eef2ff; border:1px solid #e1e7fc; border-radius:12px; }
+.form-card-metrics div { display:flex; flex-direction:column-reverse; align-items:center; justify-content:center; gap:.25rem; min-height:4.4rem; padding:.5rem .2rem; background:#fff; border-radius:9px; text-align:center; }
+.form-card-metrics dt { color:var(--muted); font-size:.77rem; overflow-wrap:anywhere; }
+.form-card-metrics dd { margin:0; color:var(--forma-blue); font-size:1.3rem; font-weight:800; font-variant-numeric:tabular-nums; }
 .dashboard-form,:is(.settings-card,.platform-kpis article,.platform-trends,.support-inbox) { border-radius:15px; }
 .platform-heading { background:linear-gradient(130deg,var(--forma-blue),var(--forma-navy)); color:white; border:0; }
 .platform-heading p { color:#e8edff; }

@@ -447,14 +447,16 @@ function renderDashboard(filter = '') {
       ${forms.length ? `<div class="forms-grid">${forms.map(form => {
         const closed = form.closes_at && new Date(form.closes_at) <= new Date();
         const state = !form.published ? 'مسودة' : closed ? 'مغلق' : 'منشور';
+        const metrics = [
+          ...(canInWorkspace('responses') ? [['الردود', form.responses ?? 0]] : []),
+          ['الأسئلة', form.questions.length],
+          ['أسئلة إلزامية', form.questions.filter(question => question.required).length],
+        ];
         return `<article class="form-card dashboard-form">
-          <button type="button" class="dashboard-thumbnail" data-preview="${form.id}" aria-label="${translate('معاينة')} · ${escapeHtml(form.title)}">
-            ${form.cover_image && coverFormat.test(form.cover_image)
-              ? `<img src="${escapeHtml(form.cover_image)}" alt="" loading="lazy">`
-              : '<span class="thumbnail-paper" aria-hidden="true"><i></i><i></i><i></i></span>'}
-          </button>
+          <dl class="form-card-metrics">
+            ${metrics.map(([label, value]) => `<div><dt>${translate(label)}</dt><dd>${count.format(value)}</dd></div>`).join('')}
+          </dl>
           <header><h3 dir="auto">${escapeHtml(form.title)}</h3><span class="form-state ${form.published && !closed ? 'is-open' : ''}">${translate(state)}</span></header>
-          <p>${count.format(form.questions.length)} ${translate('سؤال')}${canInWorkspace('responses') ? ` · ${count.format(form.responses || 0)} ${translate('رد')}` : ''}</p>
           <div class="form-actions dashboard-actions">
             <button type="button" class="dashboard-edit" data-edit="${form.id}">${translate('تعديل')}</button>
             <button type="button" class="dashboard-preview" data-preview="${form.id}">${translate('معاينة')}</button>

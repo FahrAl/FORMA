@@ -149,6 +149,7 @@ const translations = new Map([["المميزات","Features","Funciones","Funkti
 ["لا توجد إجابات في هذا الرد.","This response has no answers.","Este envío no contiene respuestas.","Diese Einsendung enthält keine Antworten.","Bu gönderimde yanıt yok."],
 ["هذا الرد سابق لحفظ نسخة الاستبيان، وقد تظهر الأسئلة بصيغتها الحالية.","This response predates form snapshots, so questions may reflect the current form.","Este envío es anterior al guardado de versiones, por lo que las preguntas pueden reflejar el formulario actual.","Diese Antwort wurde vor der Versionserfassung gesendet. Die Fragen können dem aktuellen Formular entsprechen.","Bu yanıt form sürümleri kaydedilmeden önce gönderildiği için sorular güncel formdan alınmış olabilir."]].map(row => [row[0], row]));
 for (const row of [
+  ['أسئلة إلزامية', 'Required questions', 'Preguntas obligatorias', 'Pflichtfragen', 'Zorunlu sorular'],
   ['أزرق FORMA', 'FORMA blue', 'Azul FORMA', 'FORMA-Blau', 'FORMA mavisi'],
   ["أنشئ نموذجك.","Build your form.","Crea tu formulario.","Erstelle dein Formular.","Formunu oluştur."],
   ["واجمع الردود بسهولة.","Collect responses with ease.","Recoge respuestas fácilmente.","Sammle mühelos Antworten.","Yanıtları kolayca topla."],

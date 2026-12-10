@@ -231,6 +231,7 @@ for (const row of [
   ['احفظ النموذج أولًا لعرض ردوده.', 'Save the form first to see responses.', 'Guarda el formulario para ver sus respuestas.', 'Speichere das Formular zuerst, um Antworten zu sehen.', 'Yanıtları görmek için önce formu kaydet.'],
   ['جارٍ تحميل الردود…', 'Loading responses…', 'Cargando respuestas…', 'Antworten werden geladen…', 'Yanıtlar yükleniyor…'],
   ['تعذّر تحميل الردود.', 'Could not load responses.', 'No se pudieron cargar las respuestas.', 'Antworten konnten nicht geladen werden.', 'Yanıtlar yüklenemedi.'],
+  ['حاول مرة أخرى', 'Try again', 'Volver a intentar', 'Erneut versuchen', 'Tekrar dene'],
   ['عرض أحدث 50 ردًا', 'Showing the latest 50 responses', 'Se muestran las 50 respuestas más recientes', 'Die neuesten 50 Antworten werden angezeigt', 'Son 50 yanıt gösteriliyor'],
   ['الدعم والملاحظات', 'Support and feedback', 'Soporte y sugerencias', 'Support und Feedback', 'Destek ve geri bildirim'],
   ['دعم فني', 'Technical support', 'Soporte técnico', 'Technischer Support', 'Teknik destek'],

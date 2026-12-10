@@ -832,7 +832,7 @@ function openBuilder(id = null, title = null, template = null) {
   setBuilderSaveStatus(savedForm ? 'saved' : 'unsaved');
   questions = savedForm ? structuredClone(savedForm.questions ?? []) : templateQuestions(template);
   $('#formTitle').value = savedForm?.title || title || translate('نموذج بلا عنوان');
-  $('#builderCanvasTitle').textContent = $('#formTitle').value;
+  syncBuilderTitle();
   $('#welcomeTitle').value = savedForm?.welcome ?? '';
   $('#welcomeDesc').value = savedForm?.desc ?? '';
   setCoverImage(savedForm?.cover_image);
@@ -1539,7 +1539,7 @@ async function showResponses() {
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await backend.from('forma_responses')
-      .select('id,form_id,submitted_at,form_snapshot,answers,forma_forms!inner(title,welcome,description,questions)')
+      .select('*,forma_forms!inner(title,welcome,description,questions)')
       .eq('forma_forms.owner_id', ownerId)
       .order('submitted_at', { ascending: false })
       .order('id', { ascending: false })
@@ -1547,7 +1547,17 @@ async function showResponses() {
     if (!list.isConnected || ownerId !== workspaceOwner()) return;
     if (error) {
       list.removeAttribute('aria-busy');
-      return reportDatabaseError(error);
+      console.error(error);
+      const message = document.createElement('p');
+      message.setAttribute('role', 'alert');
+      message.textContent = translate('تعذّر تحميل الردود.');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn soft';
+      retry.textContent = translate('حاول مرة أخرى');
+      retry.addEventListener('click', showResponses);
+      list.replaceChildren(message, retry);
+      return;
     }
     for (const response of data) {
       const group = groups.get(response.form_id) ?? {
@@ -1778,9 +1788,20 @@ $('#authForm').addEventListener('submit', async event => {
     submit.disabled = false;
   }
 });
+function syncBuilderTitle() {
+  const field = $('#formTitle');
+  if (/[\r\n]/.test(field.value)) field.value = field.value.replace(/[\r\n]+/g, ' ');
+  field.parentElement.dataset.title = field.value;
+  $('#builderCanvasTitle').textContent = field.value;
+}
+
+$('#formTitle').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
+});
+
 $('#builderDialog').addEventListener('input', event => {
   if (event.target === coverInput) return;
-  if (event.target.id === 'formTitle') $('#builderCanvasTitle').textContent = event.target.value;
+  if (event.target.id === 'formTitle') syncBuilderTitle();
   markBuilderDirty();
   const { qTitle, choiceQuestion, choiceIndex, qRequired } = event.target.dataset;
   const question = questions.find(item => String(item.id) === (qTitle ?? choiceQuestion ?? qRequired));

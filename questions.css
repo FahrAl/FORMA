@@ -148,7 +148,6 @@ body:has(#appView:not(.hidden)) .sidebar {
 [dir="ltr"] .user-card button { margin-right:0; margin-inline-start:auto; }
 .app-head { flex-wrap:wrap; gap:.75rem; }
 .builder-head { gap:.5rem; }
-.builder-head > input { min-width:0; }
 .builder-head .btn { white-space:nowrap; }
 #builderSaveStatus { display:inline-block; line-height:1.4; }
 #builderSaveStatus[data-state="unsaved"], #builderSaveStatus[data-state="saving"] { color:#625b77; }
@@ -304,7 +303,6 @@ html:has(.platform-panel) { scrollbar-width:thin; scrollbar-color:#89839d #f4f2f
 @media(max-width:800px) {
   dialog.builder[open] { width:100%; max-width:none; height:100dvh; max-height:100dvh; margin:0; border-radius:0; display:grid; grid-template-rows:auto minmax(0,1fr); }
   .builder-head { height:auto; flex-wrap:wrap; padding:.65rem .75rem; }
-  .builder-head > input { width:100%; }
   .builder-head > div { width:100%; justify-content:space-between; gap:.3rem; }
   .builder-head .btn.soft[data-action="previewForm"] { display:inline-block; }
   .builder-body { height:auto; grid-template-rows:auto minmax(0,1fr); min-height:0; }
@@ -517,7 +515,44 @@ body:has(#homeView:not(.hidden)):not(.shared-form-page body) > .nav {
 .platform-heading { background:linear-gradient(130deg,var(--forma-blue),var(--forma-navy)); color:white; border:0; }
 .platform-heading p { color:#e8edff; }
 dialog.builder[open] .builder-head { background:var(--forma-navy); color:white; border:0; }
-.builder-head > input { background:#ffffff12; border:1px solid #ffffff45; color:white; }
+.builder-title-field {
+  position:relative;
+  flex:1 1 0;
+  min-inline-size:0;
+  font-size:1rem;
+  font-weight:700;
+  line-height:1.5;
+}
+.builder-title-field::after,
+.builder-head #formTitle {
+  box-sizing:border-box;
+  padding:.65rem .8rem;
+  border:1px solid transparent;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.builder-title-field::after {
+  content:attr(data-title) " ";
+  display:block;
+  visibility:hidden;
+  max-block-size:7.5rem;
+  overflow:hidden;
+}
+.builder-head #formTitle {
+  position:absolute;
+  inset:0;
+  height:100%;
+  margin:0;
+  resize:none;
+  font:inherit;
+  background:#ffffff12;
+  border-color:#ffffff45;
+  color:white;
+}
+.builder-head #formTitle:focus-visible { outline:2px solid white; outline-offset:2px; }
+@media(max-width:800px) {
+  .builder-title-field { flex-basis:100%; }
+}
 .builder-head .close-inline { color:white; }
 #builderSaveStatus:is([data-state="unsaved"],[data-state="saving"]) { color:#eef0ff; }
 #builderSaveStatus[data-state="saved"] { color:#b4f0d4; }

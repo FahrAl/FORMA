@@ -85,7 +85,18 @@
   overflow-wrap:anywhere;
 }
 .shared-form-page body { background:#f4f3fb; }
-.shared-form-view:has(.shared-survey) { padding:0; }
+.shared-form-view:has(.shared-survey) {
+  padding-block:clamp(1.25rem, 5vw, 3rem);
+  padding-inline:clamp(.75rem, 3vw, 2rem);
+}
+#sharedFormContent {
+  max-inline-size:54rem;
+  margin-inline:auto;
+}
+.shared-survey {
+  inline-size:100%;
+  min-inline-size:0;
+}
 .shared-survey .choice-list label { justify-content:flex-end; }
 [dir="rtl"] .shared-survey .choice-list label { justify-content:flex-start; }
 .shared-survey .survey-heading { border-block-start:5px solid var(--purple); border-block-end:1px solid var(--line); background:linear-gradient(150deg,#f2efff,#fff 85%); padding:clamp(1.25rem,5vw,2.5rem); }

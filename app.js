@@ -48,6 +48,13 @@ function enterApp({ animate = false } = {}) {
   renderDashboard();
   loadWorkspaces().catch(console.error);
   loadPlatformAccess().catch(console.error);
+  if (new URLSearchParams(location.search).get('billing') === 'return') {
+    for (const tab of document.querySelectorAll('.side-links button')) {
+      tab.classList.toggle('active', tab.dataset.tab === 'settings');
+    }
+    $('.search').classList.add('hidden');
+    showSettings();
+  }
 }
 
 let platformAccess = false;
@@ -1202,10 +1209,12 @@ questionPicker.addEventListener('click', event => {
 });
 
 const subscriptionPlans = [
-  { name: 'بيسك', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },
-  { name: 'بلس', price: 49, features: ['كل مزايا بيسك', 'تصدير الردود إلى CSV', 'تخصيص ألوان النموذج وشعاره'] },
-  { name: 'برو', price: 79, features: ['كل مزايا بلس', 'التعاون مع 3 أعضاء', 'توجيه المشارك حسب إجاباته'] },
+  { key: 'basic', name: 'بيسك', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },
+  { key: 'plus', name: 'بلس', price: 49, features: ['كل مزايا بيسك', 'تصدير الردود إلى CSV', 'تخصيص ألوان النموذج وشعاره'] },
+  { key: 'pro', name: 'برو', price: 79, features: ['كل مزايا بلس', 'التعاون مع 3 أعضاء', 'توجيه المشارك حسب إجاباته'] },
 ];
+let billingPlan = 'basic';
+let billingEnabled = false;
 
 function renderPlans(inSettings = false) {
   const priceFormat = new Intl.NumberFormat(locale, {
@@ -1216,13 +1225,61 @@ function renderPlans(inSettings = false) {
       <h3>${translate(plan.name)}</h3>
       <p class="plan-price"><strong>${priceFormat.format(plan.price)}</strong> <span>${translate('شهريًا')}</span></p>
       <ul>${plan.features.map(feature => `<li>${translate(feature)}</li>`).join('')}</ul>
-      ${plan.price
-        ? `<p class="plan-status">${translate('مقترحة · غير متاحة للاشتراك حاليًا')}</p>`
-        : inSettings
-          ? `<p class="plan-status">${translate('خطتك الحالية')}</p>`
-          : `<button class="btn primary" data-action="signup">${translate('ابدأ مجاناً')}</button>`}
+      ${renderPlanAction(plan, inSettings)}
     </article>`).join('')}</div>`;
 }
+
+function renderPlanAction(plan, inSettings) {
+  if (inSettings && plan.key === billingPlan) return `<p class="plan-status">${translate('خطتك الحالية')}</p>`;
+  if (!plan.price && !inSettings) return `<button class="btn primary" data-action="signup">${translate('ابدأ مجاناً')}</button>`;
+  if (inSettings && billingEnabled && billingPlan === 'basic' && plan.price) {
+    return `<button class="btn primary" data-subscribe="${plan.key}">${translate('الاشتراك عبر Whop')}</button>`;
+  }
+  if (plan.price && (!inSettings || !billingEnabled)) {
+    return `<p class="plan-status">${translate('مقترحة · غير متاحة للاشتراك حاليًا')}</p>`;
+  }
+  return '';
+}
+
+async function refreshBilling(settings) {
+  const [subscriptions, availability] = await Promise.all([
+    backend.from('forma_subscriptions').select('plan,period_end,cancel_at_period_end')
+      .eq('active', true).gt('period_end', new Date().toISOString()),
+    backend.functions.invoke('whop-checkout', { body: { action: 'status' } }),
+  ]);
+  if (!settings.isConnected) return;
+  const plans = subscriptions.data ?? [];
+  billingPlan = plans.some(item => item.plan === 'pro') ? 'pro'
+    : plans.some(item => item.plan === 'plus') ? 'plus' : 'basic';
+  billingEnabled = !subscriptions.error && !availability.error && availability.data?.enabled === true;
+  const currentPlan = subscriptionPlans.find(item => item.key === billingPlan);
+  $('#currentBillingPlan').textContent = translate(currentPlan.name);
+  $('#settingsBillingPlans').innerHTML = renderPlans(true);
+  const notice = $('#billingNotice');
+  const returned = new URLSearchParams(location.search).get('billing') === 'return';
+  notice.textContent = translate(returned && billingPlan === 'basic'
+    ? 'ننتظر تأكيد الاشتراك من Whop. حدّث الصفحة بعد لحظات.'
+    : (billingEnabled ? '' : 'الاشتراكات المدفوعة غير متاحة حاليًا.'));
+}
+
+$('#dashboard').addEventListener('click', async event => {
+  const button = event.target.closest('[data-subscribe]');
+  if (!button || button.disabled || !billingEnabled) return;
+  const notice = $('#billingNotice');
+  button.disabled = true;
+  try {
+    const { data, error } = await backend.functions.invoke('whop-checkout', {
+      body: { plan: button.dataset.subscribe },
+    });
+    if (error) throw error;
+    const url = new URL(data.url);
+    if (url.origin !== 'https://whop.com' || !url.pathname.startsWith('/checkout/')) throw new Error('Invalid checkout URL');
+    location.assign(url.href);
+  } catch {
+    notice.textContent = translate('تعذّر فتح صفحة الدفع. حاول مرة أخرى.');
+    button.disabled = false;
+  }
+});
 
 const pricingSection = $('#pricing');
 if (pricingSection) {
@@ -1233,6 +1290,8 @@ if (pricingSection) {
 function showSettings() {
   const profile = user();
   if (!profile) return;
+  billingPlan = 'basic';
+  billingEnabled = false;
 
   $('#dashboard').innerHTML = `
     <h2>${translate('الإعدادات')}</h2>
@@ -1252,15 +1311,16 @@ function showSettings() {
         <h3>${translate('الاشتراك')}</h3>
         <dl>
           <dt>${translate('الخطة الحالية')}</dt>
-          <dd>${translate(subscriptionPlans[0].name)}</dd>
+          <dd id="currentBillingPlan">${translate(subscriptionPlans[0].name)}</dd>
         </dl>
-        <p>${translate('الاشتراكات المدفوعة غير متاحة حاليًا.')}</p>
+        <p id="billingNotice" role="status"></p>
       </section>
     </div>
     <section class="settings-plans">
       <h3>${translate('خطط FORMA')}</h3>
-      ${renderPlans(true)}
+      <div id="settingsBillingPlans">${renderPlans(true)}</div>
     </section>`;
+  refreshBilling($('#settingsBillingPlans')).catch(reportDatabaseError);
 }
 
 function teamPermissionFields(selected = []) {

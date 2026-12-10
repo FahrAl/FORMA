@@ -149,6 +149,9 @@ const translations = new Map([["المميزات","Features","Funciones","Funkti
 ["لا توجد إجابات في هذا الرد.","This response has no answers.","Este envío no contiene respuestas.","Diese Einsendung enthält keine Antworten.","Bu gönderimde yanıt yok."],
 ["هذا الرد سابق لحفظ نسخة الاستبيان، وقد تظهر الأسئلة بصيغتها الحالية.","This response predates form snapshots, so questions may reflect the current form.","Este envío es anterior al guardado de versiones, por lo que las preguntas pueden reflejar el formulario actual.","Diese Antwort wurde vor der Versionserfassung gesendet. Die Fragen können dem aktuellen Formular entsprechen.","Bu yanıt form sürümleri kaydedilmeden önce gönderildiği için sorular güncel formdan alınmış olabilir."]].map(row => [row[0], row]));
 for (const row of [
+  ['الاشتراك عبر Whop', 'Subscribe with Whop', 'Suscribirse con Whop', 'Über Whop abonnieren', 'Whop ile abone ol'],
+  ['ننتظر تأكيد الاشتراك من Whop. حدّث الصفحة بعد لحظات.', 'Waiting for Whop to confirm your subscription. Refresh shortly.', 'Esperamos la confirmación de Whop. Actualiza en breve.', 'Whop bestätigt dein Abo. Lade die Seite gleich neu.', 'Whop onayı bekleniyor. Biraz sonra sayfayı yenile.'],
+  ['تعذّر فتح صفحة الدفع. حاول مرة أخرى.', 'Could not open checkout. Try again.', 'No se pudo abrir el pago. Inténtalo de nuevo.', 'Checkout konnte nicht geöffnet werden. Versuche es erneut.', 'Ödeme sayfası açılamadı. Tekrar dene.'],
   ['أسئلة إلزامية', 'Required questions', 'Preguntas obligatorias', 'Pflichtfragen', 'Zorunlu sorular'],
   ['أزرق FORMA', 'FORMA blue', 'Azul FORMA', 'FORMA-Blau', 'FORMA mavisi'],
   ["أنشئ نموذجك.","Build your form.","Crea tu formulario.","Erstelle dein Formular.","Formunu oluştur."],

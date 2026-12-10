@@ -446,6 +446,14 @@ body:has(#homeView:not(.hidden)):not(.shared-form-page body) > .nav {
 #landingPlans .plan-card { border-radius:18px; padding:clamp(1rem,2.5vw,1.6rem); }
 #landingPlans .plan-card:nth-child(2) { background:var(--forma-blue); color:white; border-color:var(--forma-blue); }
 #landingPlans .plan-card:nth-child(2) :is(.plan-price,.plan-price strong,.plan-status) { color:#f0f3ff; }
+.plan-card ul { list-style:none; padding:0; }
+.plan-card li { display:flex; align-items:flex-start; gap:.55rem; }
+.plan-card li::before {
+  content:'✓' / ''; flex:0 0 1.1rem; display:grid; place-items:center;
+  height:1.1rem; margin-block-start:.28rem; border-radius:50%;
+  background:var(--forma-blue); color:white; font-size:.72rem; font-weight:800; line-height:1;
+}
+#landingPlans .plan-card:nth-child(2) li::before { background:var(--forma-orange); color:#1b2240; }
 #landingPlans .plan-card:first-child .primary { box-shadow:none; }
 .forma-faq { margin:0 auto clamp(1rem,3vw,2rem); width:min(1160px,calc(100% - 24px)); padding:clamp(2.75rem,7vw,5rem) 0; background:#eff2f9; border-radius:clamp(20px,4vw,40px); }
 .forma-faq .wrap { max-width:49rem; }

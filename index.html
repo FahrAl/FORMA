@@ -2,12 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#6557ff"><meta name="description" content="FORMA — أنشئ نماذج جميلة، اجمع الردود، واتخذ قرارات أفضل.">
+  <meta name="theme-color" content="#2336c7"><meta name="description" content="FORMA — أنشئ نماذج جميلة، اجمع الردود، واتخذ قرارات أفضل.">
   <title>FORMA | نماذج أذكى، نتائج أوضح</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="app.css">
-  <link rel="stylesheet" href="questions.css?v=credit-link-33">
+  <link rel="stylesheet" href="questions.css?v=forma-blue-37">
   <script>
     const formLinkParams = new URLSearchParams(location.search);
     if (formLinkParams.has('form') || formLinkParams.has('f')) {
@@ -19,28 +19,38 @@
   <div id="toast" class="toast" role="status"></div>
   <header class="nav wrap">
     <button class="brand" data-go="home" aria-label="FORMA الرئيسية"><span class="brand-mark">F</span><span>FORMA</span></button>
-    <nav><button data-go="features">المميزات</button><button data-go="templates">القوالب</button><button data-go="pricing">الأسعار</button></nav>
+    <nav><button data-go="features">المميزات</button><button data-go="templates">القوالب</button><button data-go="pricing">الأسعار</button><button data-go="formaFaq">الأسئلة الشائعة</button></nav>
     <div class="nav-actions"><button class="btn ghost" data-action="login">تسجيل الدخول</button><button class="btn primary" data-action="signup">ابدأ مجاناً</button></div>
   </header>
 
   <main id="homeView">
-    <section class="hero wrap">
-      <div class="eyebrow"><span></span> صُممت لتجعل الأسئلة أجمل</div>
-      <h1>حوّل الأسئلة إلى<br><em>حوارات مُلهمة.</em></h1>
-      <p>أنشئ نماذج واستبيانات عربية أنيقة في دقائق. اجمع الردود، افهم جمهورك، واتخذ قرارات أفضل — بدون تعقيد.</p>
+    <div class="hero-band"><section class="hero wrap">
+      <h1>أنشئ نموذجك.<br><em>واجمع الردود بسهولة.</em></h1>
+      <p>صمّم نموذجًا، شاركه برابط واحد، وتابع الردود في مكان واحد.</p>
       <div class="hero-actions"><button class="btn primary large" data-action="signup">أنشئ نموذجك الأول</button><button class="btn soft large" data-action="demo">شاهد كيف تعمل</button></div>
       <div class="trust"><span>✓ مجاني للبدء</span><span>✓ لا تحتاج بطاقة بنكية</span><span>✓ واجهة بخمس لغات</span></div>
       <div class="form-preview">
-        <div class="preview-top"><div class="dots"><i></i><i></i><i></i></div><span>forma.app/f/customer-feedback</span><b>FORMA</b></div>
-        <div class="preview-body"><small>السؤال ٢ من ٥</small><div class="progress"><i></i></div><h3>كيف تصف تجربتك معنا؟</h3><div class="rating"><button><span>رائعة</span></button><button><span>جيدة</span></button><button><span>مقبولة</span></button><button><span>ضعيفة</span></button></div><button class="btn primary">التالي</button></div>
+        <div class="preview-top"><b>FORMA</b><span>مثال على نموذج</span></div>
+        <div class="preview-body"><h3>كيف تصف تجربتك معنا؟</h3><div class="rating"><span>رائعة</span><span>جيدة</span><span>مقبولة</span><span>ضعيفة</span></div></div>
       </div>
-    </section>
-    <section id="features" class="section wrap"><div class="section-head"><span>كل ما تحتاجه</span><h2>من فكرة إلى نتائج، في مكان واحد</h2><p>أدوات قوية بواجهة بسيطة تساعدك على بناء نماذج احترافية دون خبرة تقنية.</p></div><div class="feature-grid"><article><h3>منشئ ذكي وسريع</h3><p>أضف الأسئلة ورتبها وخصصها بسهولة. احفظ تلقائياً وعاين النتيجة فوراً.</p></article><article><h3>منطق وتخصيص</h3><p>وجّه المشارك حسب إجاباته واجعل كل تجربة شخصية وأكثر صلة.</p></article><article><h3>تحليلات واضحة</h3><p>راقب نسب الإكمال والردود وحوّل البيانات إلى رؤى قابلة للتنفيذ.</p></article></div></section>
+    </section></div>
+    <section id="features" class="section wrap"><div class="section-head"><h2>من فكرة إلى نتائج، في مكان واحد</h2></div><div class="feature-grid">
+      <article><h3>منشئ ذكي وسريع</h3><p>أدوات قوية بواجهة بسيطة تساعدك على بناء نماذج احترافية دون خبرة تقنية.</p></article>
+      <article><h3>خصّص مظهر النموذج</h3><p>اختر الألوان والخط وأضف صورة غلاف.</p></article>
+      <article><h3>الردود في مكان واحد</h3><p>اعرض إجابات كل نموذج ومرفقاته من لوحة التحكم.</p></article>
+    </div></section>
     <section id="templates" class="section tinted"><div class="wrap"><div class="section-head"><span>قوالب جاهزة</span><h2>ابدأ من نقطة متقدمة</h2></div><div class="templates"><button data-template="رضا العملاء"><b>رضا العملاء</b><small>قياس التجربة والولاء</small></button><button data-template="تسجيل فعالية"><b>تسجيل فعالية</b><small>اجمع بيانات الحضور</small></button><button data-template="طلب توظيف"><b>طلب توظيف</b><small>استقبل المرشحين</small></button><button data-template="اختبار معرفي"><b>اختبار معرفي</b><small>أسئلة اختيار من متعدد</small></button></div></div></section>
     <section id="pricing" class="section wrap" aria-labelledby="pricingTitle">
       <h2 id="pricingTitle">خطط FORMA</h2>
       <div id="landingPlans"></div>
     </section>
+    <section id="formaFaq" class="forma-faq"><div class="wrap">
+      <h2>الأسئلة الشائعة</h2>
+      <details><summary>هل يحتاج المشارك إلى حساب؟</summary><p>يمكن للمشارك فتح رابط النموذج المنشور والإجابة مباشرة.</p></details>
+      <details><summary>هل أقدر أحدد موعد إغلاق؟</summary><p>نعم، من تبويب الإعدادات في المحرّر تقدر تجدول الإغلاق أو تغلق النموذج الآن.</p></details>
+      <details><summary>أين تظهر الردود؟</summary><p>تجد الردود في لوحة التحكم ضمن قسم الردود الخاص بكل نموذج.</p></details>
+    </div></section>
+    <section class="forma-cta"><div class="wrap"><h2>جاهز لإنشاء نموذجك؟</h2><button class="btn primary large" data-action="signup">ابدأ مجاناً</button></div></section>
   </main>
 
   <main id="appView" class="app hidden">
@@ -95,7 +105,7 @@
       <button type="button" data-locale="tr" lang="tr"><img src="https://flagcdn.com/w40/tr.png" alt="" width="20" height="14"><span>Türkçe</span></button>
     </div>
   </details>
-  <script src="i18n.js?v=survey-copy-34"></script>
+  <script src="i18n.js?v=forma-blue-37"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=survey-copy-34"></script>
+  <script src="app.js?v=forma-blue-37"></script>
 </body></html>

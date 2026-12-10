@@ -91,7 +91,12 @@ async function showPlatformDashboard() {
   const dashboard = $('#dashboard');
   dashboard.innerHTML = `<section class="platform-panel" aria-busy="true"><h2>${translate('إدارة المنصة')}</h2><p role="status">${translate('جارٍ تحميل المؤشرات…')}</p></section>`;
   const panel = $('.platform-panel', dashboard);
-  const { data, error } = await backend.rpc('forma_platform_metrics');
+  let data, error;
+  try {
+    ({ data, error } = await backend.rpc('forma_platform_metrics'));
+  } catch (requestError) {
+    error = requestError;
+  }
   if (!panel.isConnected) return;
   panel.removeAttribute('aria-busy');
   if (error || !data?.daily?.length) {
@@ -733,14 +738,14 @@ $('#removeCoverImage').addEventListener('click', () => {
 });
 
 const themeChoices = {
-  accent: { purple: ['بنفسجي', '#6557ff'], blue: ['أزرق', '#2458ae'], green: ['أخضر', '#237252'], rose: ['وردي', '#a23660'], charcoal: ['فحمي', '#354052'] },
+  accent: { cobalt: ['أزرق FORMA', '#2336c7'], purple: ['بنفسجي', '#6557ff'], blue: ['أزرق', '#2458ae'], green: ['أخضر', '#237252'], rose: ['وردي', '#a23660'], charcoal: ['فحمي', '#354052'] },
   background: { mist: ['ضبابي', '#f4f3fb'], white: ['أبيض', '#ffffff'], sand: ['رملي', '#f9f2e7'], mint: ['نعناعي', '#eaf5ef'], sky: ['سماوي', '#ebf2fb'] },
   font: { forma: ['خط FORMA', 'Alexandria, system-ui, sans-serif'], system: ['خط الجهاز', 'system-ui, sans-serif'], serif: ['خط كلاسيكي', 'Georgia, "Times New Roman", serif'] },
   title: { compact: ['صغير', '1.6rem'], standard: ['متوسط', '2rem'], large: ['كبير', '2.55rem'] },
   question: { compact: ['صغير', '.95rem'], standard: ['متوسط', '1.05rem'], large: ['كبير', '1.25rem'] },
   body: { compact: ['صغير', '.95rem'], standard: ['متوسط', '1rem'], large: ['كبير', '1.15rem'] },
 };
-const defaultTheme = { accent: 'purple', background: 'mist', font: 'forma', title: 'standard', question: 'standard', body: 'standard' };
+const defaultTheme = { accent: 'cobalt', background: 'mist', font: 'forma', title: 'standard', question: 'standard', body: 'standard' };
 let formTheme = { ...defaultTheme };
 
 function normalizeTheme(theme) {
@@ -1178,7 +1183,7 @@ function fieldFor(question) {
   return `<input type="${type}" ${attributes}>`;
 }
 function escapeHtml(s=''){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='support')showSupport();if(b.dataset.tab==='ownerAdmin')showPlatformDashboard().catch(reportDatabaseError);if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){const el=$('#'+b.dataset.go);el?el.scrollIntoView():scrollTo(0,0)}if(b.dataset.action==='signup')showAuth('signup');if(b.dataset.action==='login')showAuth('login');if(b.dataset.authMode)showAuth(b.dataset.authMode);if(b.hasAttribute('data-close')){const dialog=b.closest('dialog');if(dialog.id==='builderDialog'){await closeBuilder();return;}dialog.close();}if(b.dataset.action==='logout')signOut();if(b.dataset.action==='newForm')requestFormName();if(b.dataset.action==='previewForm')preview();if(b.dataset.action==='saveDraft')saveForm();if(b.dataset.action==='publishForm' && await saveForm(true))$('#builderDialog').close();if(b.dataset.action==='demo'){$('.form-preview').scrollIntoView({behavior:'smooth'})}if(b.dataset.template){if(user())requestFormName(translate(b.dataset.template), b.dataset.template);else showAuth('signup')}if(b.dataset.deleteQ){markBuilderDirty();questions=questions.filter(q=>String(q.id)!==b.dataset.deleteQ);renderQuestions()}if(b.dataset.edit)openBuilder(b.dataset.edit);if(b.dataset.preview)preview(b.dataset.preview);if(b.dataset.copy)copyFormLink(b.dataset.copy).catch(reportDatabaseError);if(b.dataset.tab){window.scrollTo({top:0,left:0,behavior:'instant'});$$('.side-links button').forEach(x=>x.classList.toggle('active',x===b));$('.search').classList.toggle('hidden',b.dataset.tab!=='forms');if(b.dataset.tab==='forms')renderDashboard($('#searchForms').value);if(b.dataset.tab==='settings')showSettings();if(b.dataset.tab==='support')showSupport();if(b.dataset.tab==='ownerAdmin')showPlatformDashboard().catch(reportDatabaseError);if(b.dataset.tab==='users')showUsers().catch(reportDatabaseError);if(b.dataset.tab==='responses')showResponses().catch(reportDatabaseError);if(b.dataset.tab==='templatesApp')showTemplates();}});
 
 const questionPicker = $('#questionPicker');
 questionPicker.addEventListener('click', event => {
@@ -1195,9 +1200,9 @@ questionPicker.addEventListener('click', event => {
 });
 
 const subscriptionPlans = [
-  { name: 'بداية', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },
-  { name: 'نمو', price: 19, features: ['كل مزايا بداية', 'تصدير الردود إلى CSV', 'تخصيص ألوان النموذج وشعاره'] },
-  { name: 'فريق', price: 39, features: ['كل مزايا نمو', 'التعاون مع 3 أعضاء', 'توجيه المشارك حسب إجاباته'] },
+  { name: 'بيسك', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },
+  { name: 'بلس', price: 49, features: ['كل مزايا بيسك', 'تصدير الردود إلى CSV', 'تخصيص ألوان النموذج وشعاره'] },
+  { name: 'برو', price: 79, features: ['كل مزايا بلس', 'التعاون مع 3 أعضاء', 'توجيه المشارك حسب إجاباته'] },
 ];
 
 function renderPlans(inSettings = false) {
@@ -1245,7 +1250,7 @@ function showSettings() {
         <h3>${translate('الاشتراك')}</h3>
         <dl>
           <dt>${translate('الخطة الحالية')}</dt>
-          <dd>${translate('بداية')}</dd>
+          <dd>${translate(subscriptionPlans[0].name)}</dd>
         </dl>
         <p>${translate('الاشتراكات المدفوعة غير متاحة حاليًا.')}</p>
       </section>

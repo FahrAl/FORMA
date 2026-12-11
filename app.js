@@ -1085,9 +1085,69 @@ mountTemplateGallery($('#landingTemplates'), true);
 function showTemplates() {
   const dashboard = $('#dashboard');
   dashboard.innerHTML = `<section class="workspace-template-gallery" aria-label="${translate('القوالب')}">
-    <p>${translate('اختر قالبًا جاهزًا وعاينه قبل تخصيصه.')}</p><div data-template-gallery></div>
+    <p>${translate('اختر قالبًا جاهزًا وعاينه قبل تخصيصه.')}</p>
+    ${canInWorkspace('create') ? `<section class="ai-template-card">
+      <div><h3>${translate('أنشئ قالبًا بالذكاء الاصطناعي')} <span class="status-badge">${translate('بيتا')}</span></h3>
+        <p>${translate('صف النموذج الذي تحتاجه وافتح المسودة في المحرّر.')}</p></div>
+      <button type="button" class="btn primary" data-ai-template>${translate('إنشاء بالذكاء الاصطناعي')}</button>
+    </section>` : ''}
+    <div data-template-gallery></div>
   </section>`;
   mountTemplateGallery($('[data-template-gallery]', dashboard));
+  $('[data-ai-template]', dashboard)?.addEventListener('click', openAiTemplate);
+}
+
+function openAiTemplate() {
+  if (!account || !canInWorkspace('create')) return;
+  const ownerId = workspaceOwner();
+  const dialog = document.createElement('dialog');
+  dialog.className = 'ai-template-dialog';
+  dialog.setAttribute('aria-labelledby', 'aiTemplateTitle');
+  dialog.innerHTML = `<form class="settings-edit">
+    <h2 id="aiTemplateTitle">${translate('أنشئ قالبًا بالذكاء الاصطناعي')}</h2>
+    <label>${translate('صف النموذج')}<textarea name="brief" rows="5" minlength="12" maxlength="600" required
+      placeholder="${translate('مثال: استبيان رضا لمطعم من ٥ أسئلة.')}"></textarea></label>
+    <small>${translate('تجنّب كتابة كلمات المرور أو البيانات الحساسة.')}</small>
+    <div class="signout-actions">
+      <button type="submit" class="btn primary">${translate('ولّد المسودة')}</button>
+      <button type="button" class="btn soft" data-close>${translate('إلغاء')}</button>
+    </div><p role="status"></p>
+  </form>`;
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  $('form', dialog).addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = $('[type="submit"]', form);
+    const status = $('[role="status"]', form);
+    const prompt = form.elements.brief.value.trim();
+    if (button.disabled || prompt.length < 12) {
+      if (!button.disabled) status.textContent = translate('اكتب وصفًا من 12 حرفًا على الأقل.');
+      return;
+    }
+    button.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    status.textContent = translate('جارٍ إنشاء المسودة…');
+    try {
+      const { data, error } = await backend.functions.invoke('ai-template', { body: { prompt, locale } });
+      if (error) {
+        const details = await error.context?.json?.().catch(() => null);
+        status.textContent = translate(details?.code === 'limit'
+          ? 'تم بلوغ حد التوليد اليومي.' : 'تعذّر إنشاء المسودة. حاول مرة أخرى.');
+        return;
+      }
+      if (!dialog.open || !account || workspaceOwner() !== ownerId || !canInWorkspace('create')) return;
+      if (!data?.title || !Array.isArray(data.questions) || !data.questions.length) throw new Error('Invalid template');
+      dialog.close();
+      openBuilder(null, null, null, null, data);
+    } catch {
+      status.textContent = translate('تعذّر إنشاء المسودة. حاول مرة أخرى.');
+    } finally {
+      button.disabled = false;
+      form.removeAttribute('aria-busy');
+    }
+  });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 const availability = $('#formAvailability');
@@ -1285,9 +1345,9 @@ $('#resetTheme').addEventListener('click', () => {
   markBuilderDirty();
 });
 
-function openBuilder(id = null, title = null, template = null, duplicate = null) {
+function openBuilder(id = null, title = null, template = null, duplicate = null, draft = null) {
   if (!canInWorkspace(id ? 'edit' : 'create')) return;
-  const savedForm = duplicate ?? cloudForms.find(form => form.id === id);
+  const savedForm = draft ?? duplicate ?? cloudForms.find(form => form.id === id);
   editing = id;
   builderDirty = false;
   setBuilderSaveStatus(id ? 'saved' : 'unsaved');
@@ -1308,6 +1368,7 @@ function openBuilder(id = null, title = null, template = null, duplicate = null)
   $('#questionPicker').open = false;
   selectBuilderPanel('questions');
   $('#builderDialog').showModal();
+  if (draft) markBuilderDirty();
 }
 
 function selectBuilderPanel(panel) {

@@ -885,6 +885,11 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
 .landing-template-sample { display:grid; align-content:start; gap:.45rem; background:#f0f3fc; min-height:6.5rem; padding:.7rem; border-radius:12px; font-size:.82rem; }
 .landing-template-sample i { height:.4rem; width:60%; border-radius:8px; background:#d9e1f8; }
 .template-gallery-controls { display:flex; justify-content:space-between; align-items:end; flex-wrap:wrap; gap:.75rem; margin-block:1.1rem 1.3rem; }
+.ai-template-card { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; padding:1rem; background:var(--soft); border:1px solid var(--line); border-radius:16px; }
+.ai-template-card h3,.ai-template-card p { margin:.2rem 0; }
+.ai-template-card .primary { background:#293bc6; color:white; min-height:44px; }
+.ai-template-dialog textarea { font-size:1rem; }
+.ai-template-dialog [role="status"]:empty { display:none; }
 #landingTemplates .template-gallery-controls { justify-content:center; }
 .template-filters { display:flex; flex-wrap:wrap; gap:.45rem; }
 #landingTemplates .template-filters { justify-content:center; }

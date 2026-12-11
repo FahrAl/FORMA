@@ -522,6 +522,20 @@ for (const row of [
   ["لا توجد رسائل بعد. إذا واجهت مشكلة اكتب لنا.","No messages yet. Write to us if you need help.","Aún no hay mensajes. Escríbenos si necesitas ayuda.","Noch keine Nachrichten. Melde dich, wenn du Hilfe brauchst.","Henüz mesaj yok. Yardıma ihtiyacın olursa bize yaz."],
 ]) translations.set(row[0], row);
 
+for (const row of [
+  ["أنشئ قالبًا بالذكاء الاصطناعي","Create a template with AI","Crea una plantilla con IA","Vorlage mit KI erstellen","Yapay zekâyla şablon oluştur"],
+  ["بيتا","Beta","Beta","Beta","Beta"],
+  ["صف النموذج الذي تحتاجه وافتح المسودة في المحرّر.","Describe the form you need and open the draft in the editor.","Describe el formulario y abre el borrador en el editor.","Beschreibe dein Formular und öffne den Entwurf im Editor.","İhtiyacın olan formu tarif et ve taslağı düzenleyicide aç."],
+  ["إنشاء بالذكاء الاصطناعي","Generate with AI","Generar con IA","Mit KI generieren","Yapay zekâyla oluştur"],
+  ["صف النموذج","Describe the form","Describe el formulario","Formular beschreiben","Formu tarif et"],
+  ["مثال: استبيان رضا لمطعم من ٥ أسئلة.","Example: a five-question restaurant feedback survey.","Ejemplo: encuesta de satisfacción de un restaurante con cinco preguntas.","Beispiel: fünf Fragen zur Zufriedenheit in einem Restaurant.","Örnek: beş soruluk restoran memnuniyet anketi."],
+  ["ولّد المسودة","Generate draft","Generar borrador","Entwurf generieren","Taslağı oluştur"],
+  ["اكتب وصفًا من 12 حرفًا على الأقل.","Enter at least 12 characters.","Escribe al menos 12 caracteres.","Gib mindestens 12 Zeichen ein.","En az 12 karakter gir."],
+  ["جارٍ إنشاء المسودة…","Generating draft…","Generando borrador…","Entwurf wird erstellt…","Taslak oluşturuluyor…"],
+  ["تم بلوغ حد التوليد اليومي.","Daily generation limit reached.","Límite diario alcanzado.","Tageslimit erreicht.","Günlük oluşturma sınırına ulaşıldı."],
+  ["تعذّر إنشاء المسودة. حاول مرة أخرى.","Could not generate the draft. Try again.","No se pudo generar el borrador. Inténtalo de nuevo.","Der Entwurf konnte nicht erstellt werden. Versuche es erneut.","Taslak oluşturulamadı. Tekrar dene."],
+]) translations.set(row[0], row);
+
 let savedLocale;
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';

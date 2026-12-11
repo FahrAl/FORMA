@@ -553,6 +553,14 @@ for (const row of [
   ["ابدأ مجانًا، وانتقل إلى خطة أعلى عندما تحتاج مزايا إضافية.","Start free and upgrade when you need more features.","Empieza gratis y mejora tu plan cuando necesites más funciones.","Starte kostenlos und wechsle bei Bedarf auf einen größeren Tarif.","Ücretsiz başla, daha fazla özellik gerektiğinde planını yükselt."],
 ]) translations.set(row[0], row);
 
+for (const row of [
+  ["الاشتراك والخطط","Subscription and plans","Suscripción y planes","Abonnement und Tarife","Abonelik ve planlar"],
+  ["صدّر ردودك إلى CSV مع بلس","Export your responses to CSV with Plus","Exporta tus respuestas a CSV con Plus","Exportiere deine Antworten mit Plus als CSV","Plus ile yanıtlarını CSV olarak dışa aktar"],
+  ["فاتح","Light","Claro","Hell","Açık"],
+  ["داكن","Dark","Oscuro","Dunkel","Koyu"],
+  ["حسب الجهاز","System","Sistema","System","Sistem"],
+]) translations.set(row[0], row);
+
 let savedLocale;
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';

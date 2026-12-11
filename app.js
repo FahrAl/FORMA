@@ -12,8 +12,18 @@ const siteUrl = 'https://fahral.github.io/FORMA/';
 let account = null;
 let landingDestination = null;
 let landingTemplate = null;
-let workspaceDark = false;
-try { workspaceDark = localStorage.getItem('forma_workspace_dark') === 'true'; } catch {}
+let workspaceAppearance = 'light';
+try {
+  const preference = localStorage.getItem('forma_workspace_appearance');
+  if (['light', 'dark', 'system'].includes(preference)) workspaceAppearance = preference;
+  else if (localStorage.getItem('forma_workspace_dark') === 'true') workspaceAppearance = 'dark';
+} catch {}
+const systemAppearance = matchMedia('(prefers-color-scheme: dark)');
+function applyWorkspaceAppearance() {
+  $('#appView').classList.toggle('workspace-dark', workspaceAppearance === 'dark'
+    || (workspaceAppearance === 'system' && systemAppearance.matches));
+}
+systemAppearance.addEventListener('change', applyWorkspaceAppearance);
 
 function user() {
   if (!account) return null;
@@ -77,7 +87,7 @@ function enterApp({ animate = false } = {}) {
   const app = $('#appView');
   app.classList.toggle('app-login-enter', animate);
   app.classList.remove('hidden');
-  app.classList.toggle('workspace-dark', workspaceDark);
+  applyWorkspaceAppearance();
   $('.sidebar').append($('#languagePicker'));
 
   const firstName = displayFirstName(profile.name);
@@ -1632,6 +1642,7 @@ async function loadForms() {
     responses: form.forma_responses?.[0]?.count ?? 0,
   }));
   if ($('.side-links [data-tab="forms"]').classList.contains('active')) renderDashboard();
+  else updateSettingsUsage();
 }
 
 function encodeFormId(id) {
@@ -1903,6 +1914,7 @@ async function refreshBilling(settings) {
   billingEnabled = !subscriptions.error && !availability.error && availability.data?.enabled === true;
   const currentPlan = subscriptionPlans.find(item => item.key === billingPlan);
   $('#currentBillingPlan').textContent = translate(currentPlan.name);
+  $('#settingsUpgrade').hidden = !(billingEnabled && billingPlan === 'basic');
   const subscription = plans.find(item => item.plan === billingPlan);
   $('#billingPeriod').textContent = subscription
     ? `${translate(subscription.cancel_at_period_end ? 'ينتهي في' : 'يتجدد في')} ${formatWorkspaceDate(subscription.period_end)}`
@@ -1937,17 +1949,20 @@ $('#dashboard').addEventListener('click', async event => {
 const pricingSection = $('#pricing');
 if (pricingSection) {
   const pricingContent = $('#landingPlans') || pricingSection;
-  const comparison = subscriptionPlans.flatMap((plan, tier) => plan.features.map(feature => ({ feature, tier })));
   pricingContent.innerHTML = renderPlans() + `<section class="landing-comparison" aria-labelledby="planComparisonTitle">
-    <h3 id="planComparisonTitle">${translate('قارن الباقات')}</h3>
-    <div class="plan-table-wrap"><table aria-labelledby="planComparisonTitle"><thead><tr><th scope="col">${translate('المميزات')}</th>
+    <h3 id="planComparisonTitle">${translate('قارن الباقات')}</h3>${renderPlanComparison(true)}</section>`;
+}
+
+function renderPlanComparison(landing = false) {
+  const comparison = subscriptionPlans.flatMap((plan, tier) => plan.features.map(feature => ({ feature, tier })));
+  return `<div class="plan-table-wrap"><table aria-label="${translate('قارن الباقات')}"><thead><tr><th scope="col">${translate('المميزات')}</th>
       ${subscriptionPlans.map(plan => `<th scope="col">${translate(plan.name)}<small>${planPrice(plan)}</small></th>`).join('')}</tr></thead>
       <tbody>${comparison.map(({ feature, tier }) => `<tr><th scope="row">${translate(feature)}</th>
         ${subscriptionPlans.map((_, index) => {
           const included = index >= tier;
           return `<td class="${included ? 'plan-included' : 'plan-excluded'}" aria-label="${translate(included ? 'متاح' : 'غير متاح')}">${included ? '✓' : '—'}</td>`;
         }).join('')}</tr>`).join('')}</tbody>
-      <tfoot><tr><td></td>${subscriptionPlans.map(plan => `<td>${renderPlanAction(plan, false)}</td>`).join('')}</tr></tfoot></table></div></section>`;
+      ${landing ? `<tfoot><tr><td></td>${subscriptionPlans.map(plan => `<td>${renderPlanAction(plan, false)}</td>`).join('')}</tr></tfoot>` : ''}</table></div>`;
 }
 
 async function loadLandingMetrics() {
@@ -1968,63 +1983,93 @@ function showSettings() {
   billingPlan = 'basic';
   billingEnabled = false;
 
+  const sections = [['account', 'معلومات الحساب'], ['subscription', 'الاشتراك والخطط'], ['security', 'الأمان'], ['appearance', 'المظهر']];
   $('#dashboard').innerHTML = `
-    <div class="settings-appearance">
-      <button type="button" class="btn soft settings-theme-toggle" data-workspace-dark aria-pressed="${workspaceDark}">
-        ${translate('الوضع الداكن')}
-      </button>
-    </div>
-    <div class="settings-grid">
-      <section class="settings-card">
-        <h3>${translate('معلومات الحساب')}</h3>
-        <dl>
-          <dt>${translate('الاسم الكامل')}</dt>
-          <dd dir="auto">${escapeHtml(profile.name)}</dd>
-          <dt>${translate('البريد الإلكتروني')}</dt>
-          <dd><bdi>${escapeHtml(profile.email)}</bdi></dd>
-          <dt>${translate('حالة البريد الإلكتروني')}</dt>
-          <dd><span class="status-badge ${account.email_confirmed_at ? 'is-verified' : ''}">${account.email_confirmed_at ? '✓ ' : ''}${translate(account.email_confirmed_at ? 'تم التحقق' : 'بانتظار التحقق')}</span></dd>
-        </dl>
-        <details><summary>${translate('تعديل معلومات الحساب')}</summary>
+    <div class="settings-page">
+      <nav class="settings-navigation" aria-label="${translate('الإعدادات')}">
+        ${sections.map(([id, label], index) => `<button class="btn soft" type="button" data-settings-jump="${id}" aria-current="${index === 0 ? 'location' : 'false'}">${translate(label)}</button>`).join('')}
+      </nav>
+      <div class="settings-content">
+      <section class="settings-card" id="settings-account" aria-label="${translate('معلومات الحساب')}">
+        <div class="settings-profile">
+          <span id="settingsAvatar" class="settings-avatar" aria-hidden="true">${escapeHtml(settingsInitials(profile.name))}</span>
+          <div><h3 id="settingsName" dir="auto">${escapeHtml(profile.name)}</h3>
+          <p><bdi id="settingsEmail">${escapeHtml(profile.email)}</bdi>
+            <span class="status-badge ${account.email_confirmed_at ? 'is-verified' : ''}">${account.email_confirmed_at ? '✓ ' : ''}${translate(account.email_confirmed_at ? 'تم التحقق' : 'بانتظار التحقق')}</span></p></div>
+        </div>
+        <details><summary class="btn soft">${translate('تعديل معلومات الحساب')}</summary>
           <form class="settings-edit" data-account-setting="profile">
             <label>${translate('الاسم الكامل')}<input name="name" value="${escapeHtml(profile.name)}" required maxlength="150" autocomplete="name"></label>
             <label>${translate('البريد الإلكتروني')}<input type="email" name="email" value="${escapeHtml(profile.email)}" required dir="ltr" autocomplete="email"></label>
             <button class="btn soft" type="submit">${translate('حفظ')}</button><p role="status"></p>
           </form>
         </details>
-        <details><summary>${translate('الأمان')}</summary>
+      </section>
+      <section class="settings-card settings-plans" id="settings-subscription">
+        <div class="settings-subscription-head"><div>
+          <h3>${translate('الاشتراك')}</h3>
+          <p>${translate('الخطة الحالية')} <strong class="status-badge" id="currentBillingPlan">${translate(subscriptionPlans[0].name)}</strong></p>
+          <p id="billingPeriod"></p>
+        </div>
+        ${!teamWorkspace ? `<dl class="settings-usage">
+          <div><dt>${translate('إجمالي النماذج')}</dt><dd id="settingsFormCount"></dd></div>
+          <div><dt>${translate('إجمالي الردود')}</dt><dd id="settingsResponseCount"></dd></div>
+        </dl>` : ''}</div>
+        <div class="settings-upgrade" id="settingsUpgrade" hidden>
+          <strong>${translate('صدّر ردودك إلى CSV مع بلس')}</strong>
+          <button type="button" class="btn soft" data-subscribe="plus">${translate('الترقية إلى بلس')}</button>
+        </div>
+        <p id="billingNotice" role="status"></p>
+        <div id="settingsBillingPlans">${renderPlans(true)}</div>
+        <details class="settings-comparison landing-comparison"><summary>${translate('قارن الباقات')}</summary>${renderPlanComparison()}</details>
+      </section>
+      <section class="settings-card" id="settings-security">
+        <h3>${translate('الأمان')}</h3>
+        <details><summary class="btn soft">${translate('تغيير كلمة المرور')}</summary>
           <form class="settings-edit" data-account-setting="password">
             <label>${translate('كلمة المرور الجديدة')}<input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
             <button class="btn soft" type="submit">${translate('تغيير كلمة المرور')}</button><p role="status"></p>
           </form>
         </details>
       </section>
-      <section class="settings-card">
-        <h3>${translate('الاشتراك')}</h3>
-        <dl>
-          <dt>${translate('الخطة الحالية')}</dt>
-          <dd id="currentBillingPlan">${translate(subscriptionPlans[0].name)}</dd>
-        </dl>
-        <p id="billingPeriod"></p>
-        ${!teamWorkspace ? `<p>${translate('إجمالي النماذج')} <bdi>${cloudForms.length}</bdi> · ${translate('إجمالي الردود')} <bdi>${cloudForms.reduce((sum, form) => sum + (form.responses ?? 0), 0)}</bdi></p>` : ''}
-        <a href="#settingsBillingPlans">${translate('عرض الباقات')}</a>
-        <p id="billingNotice" role="status"></p>
+      <section class="settings-card" id="settings-appearance">
+        <h3>${translate('المظهر')}</h3>
+        <div class="settings-theme-options" role="group" aria-label="${translate('المظهر')}">
+          ${[['light', 'فاتح'], ['dark', 'داكن'], ['system', 'حسب الجهاز']].map(([value, label]) => `<button type="button" class="btn soft" data-workspace-appearance="${value}" aria-pressed="${workspaceAppearance === value}">${translate(label)}</button>`).join('')}
+        </div>
       </section>
-    </div>
-    <section class="settings-plans">
-      <h3>${translate('خطط FORMA')}</h3>
-      <div id="settingsBillingPlans">${renderPlans(true)}</div>
-    </section>`;
+      </div>
+    </div>`;
+  updateSettingsUsage();
   refreshBilling($('#settingsBillingPlans')).catch(reportDatabaseError);
 }
 
+function settingsInitials(name) {
+  return name.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0] ?? '').join('').toUpperCase() || 'F';
+}
+
+function updateSettingsUsage() {
+  const forms = $('#settingsFormCount');
+  if (!forms) return;
+  const number = new Intl.NumberFormat(locale);
+  forms.textContent = number.format(cloudForms.length);
+  $('#settingsResponseCount').textContent = number.format(cloudForms.reduce((sum, form) => sum + (form.responses ?? 0), 0));
+}
+
 $('#dashboard').addEventListener('click', event => {
-  const button = event.target.closest('[data-workspace-dark]');
+  const jump = event.target.closest('[data-settings-jump]');
+  if (jump) {
+    const target = document.getElementById(`settings-${jump.dataset.settingsJump}`);
+    for (const link of $$('[data-settings-jump]')) link.setAttribute('aria-current', link === jump ? 'location' : 'false');
+    target?.scrollIntoView({ block: 'start' });
+    return;
+  }
+  const button = event.target.closest('[data-workspace-appearance]');
   if (!button) return;
-  workspaceDark = !workspaceDark;
-  button.setAttribute('aria-pressed', String(workspaceDark));
-  $('#appView').classList.toggle('workspace-dark', workspaceDark);
-  try { localStorage.setItem('forma_workspace_dark', String(workspaceDark)); } catch {}
+  workspaceAppearance = button.dataset.workspaceAppearance;
+  for (const option of $$('[data-workspace-appearance]')) option.setAttribute('aria-pressed', String(option === button));
+  applyWorkspaceAppearance();
+  try { localStorage.setItem('forma_workspace_appearance', workspaceAppearance); } catch {}
 });
 
 $('#dashboard').addEventListener('submit', async event => {
@@ -2050,6 +2095,12 @@ $('#dashboard').addEventListener('submit', async event => {
     if (profile) {
       $('#userName').textContent = user().name;
       $('#userEmail').textContent = account.email;
+      const settingsName = $('#settingsName');
+      if (form.isConnected && settingsName) {
+        settingsName.textContent = user().name;
+        $('#settingsEmail').textContent = account.email;
+        $('#settingsAvatar').textContent = settingsInitials(user().name);
+      }
       const firstName = displayFirstName(user().name);
       $('#helloName').textContent = firstName;
       $('#avatar').textContent = firstName[0] || 'F';

@@ -128,8 +128,33 @@ const workspaceIcons = {
   support: 'M4 13v-1a8 8 0 0 1 16 0v1 M4 12h3v6H4z M17 12h3v6h-3z M20 18a3 3 0 0 1-3 3h-4',
   settings: 'M5 5v14 M12 5v14 M19 5v14 M2.5 9h5 M9.5 15h5 M16.5 10h5',
 };
-$('.nav-actions').prepend($('#languagePicker'));
 const nav = $('#homeNavigation');
+const homeMenu = $('#homeMobileMenu');
+const homeNavMedia = matchMedia('(max-width: 800px)');
+function placeLandingLanguage() {
+  if ($('#homeView').classList.contains('hidden')) return;
+  const language = $('#languagePicker');
+  if (homeNavMedia.matches) $('#mobileLanguage').append(language);
+  else {
+    homeMenu.open = false;
+    $('.nav-actions', nav).prepend(language);
+  }
+}
+placeLandingLanguage();
+homeNavMedia.addEventListener('change', placeLandingLanguage);
+homeMenu.addEventListener('click', event => {
+  if (event.target.closest('a,button[data-action]')) homeMenu.open = false;
+});
+document.addEventListener('click', event => {
+  if (homeMenu.open && !homeMenu.contains(event.target)) homeMenu.open = false;
+});
+homeMenu.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.defaultPrevented || !homeMenu.open) return;
+  event.preventDefault();
+  homeMenu.open = false;
+  $('summary', homeMenu).focus();
+});
+$('#footerYear').textContent = String(new Date().getFullYear());
 const updateLandingNav = () => nav.classList.toggle('is-scrolled', window.scrollY > 12);
 window.addEventListener('scroll', updateLandingNav, { passive: true });
 updateLandingNav();
@@ -154,6 +179,11 @@ for (const link of landingLinks) {
 $('#landingDemo').addEventListener('submit', event => {
   event.preventDefault();
   $('[role="status"]', event.currentTarget).textContent = translate('تمت التجربة. هذا الرد التجريبي لا يُحفظ.');
+  const selected = $('input[name="rating"]:checked', event.currentTarget);
+  if (selected) {
+    $('#demoResponseCount').textContent = new Intl.NumberFormat(locale).format(1);
+    $('#demoSelectedResponse').textContent = selected.parentElement.textContent.trim();
+  }
 });
 $('#landingDemo').addEventListener('change', event => {
   $('[role="status"]', event.currentTarget).textContent = '';
@@ -1048,9 +1078,17 @@ function mountTemplateGallery(container, landing = false) {
       </div>
       ${landing ? '' : `<label class="template-search">${translate('البحث')} <input type="search" data-template-search></label>`}
     </div>
-    <div class="template-gallery-grid"></div>`;
+    <div class="template-gallery-grid" ${landing ? 'id="landingTemplateGrid" data-collapsed="true"' : ''}></div>
+    ${landing ? `<button type="button" class="btn soft template-show-all" aria-expanded="false" aria-controls="landingTemplateGrid">${translate('عرض كل القوالب')}</button>` : ''}`;
   const search = $('[data-template-search]', container);
   const grid = $('.template-gallery-grid', container);
+  const showAll = $('.template-show-all', container);
+  showAll?.addEventListener('click', () => {
+    const expanded = grid.dataset.collapsed === 'true';
+    grid.dataset.collapsed = String(!expanded);
+    showAll.setAttribute('aria-expanded', String(expanded));
+    showAll.textContent = translate(expanded ? 'عرض قوالب أقل' : 'عرض كل القوالب');
+  });
   const update = () => {
     const query = (search?.value ?? '').trim().toLocaleLowerCase(locale);
     const cards = Object.entries(formTemplates).map(([key, items], index) => {
@@ -1069,11 +1107,12 @@ function mountTemplateGallery(container, landing = false) {
           ${sample}</div></div>
         <h3><span class="template-gallery-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="${icon}"/></svg></span>${translate(key)}</h3>
         <p>${translate(description)}</p>
-        <p class="template-gallery-meta"><bdi>${numbers.format(items.length)}</bdi> ${translate('الأسئلة')} · ${translate('قرابة دقيقتين')}</p>
+        <p class="template-gallery-meta"><bdi>${numbers.format(items.length)}</bdi> ${translate('أسئلة')} · ${translate('قرابة دقيقتين')}</p>
         <div class="template-gallery-actions"><button type="button" class="btn primary" ${landing ? 'data-landing-template' : 'data-template'}="${escapeHtml(key)}">${translate('استخدم القالب')}</button>
         <button type="button" class="btn soft" data-preview-template="${escapeHtml(key)}">${translate('معاينة')}</button></div></article>`;
     }).join('');
     grid.innerHTML = cards || `<p class="empty">${translate('لا توجد نتائج مطابقة.')}</p>`;
+    if (showAll) showAll.hidden = grid.childElementCount <= 3;
   };
   search?.addEventListener('input', update);
   $('.template-filters', container).addEventListener('click', event => {
@@ -1958,8 +1997,8 @@ function renderPlans(inSettings = false) {
 
 function renderPlanAction(plan, inSettings) {
   if (inSettings && plan.key === billingPlan) return `<p class="plan-status">${translate('خطتك الحالية')}</p>`;
-  if (!plan.price && !inSettings) return `<button class="btn primary" data-action="signup">${translate('ابدأ مجاناً')}</button>`;
-  if (!inSettings && plan.price) return `<button class="btn soft" data-landing-plan="${plan.key}">${translate(plan.key === 'plus' ? 'عرض باقة بلس' : 'عرض باقة برو')}</button>`;
+  if (!plan.price && !inSettings) return `<button class="btn plan-public-action" data-plan-action="basic" data-action="signup">${translate('ابدأ مجانًا')}</button>`;
+  if (!inSettings && plan.price) return `<button class="btn plan-public-action" data-plan-action="${plan.key}" data-landing-plan="${plan.key}">${translate(plan.key === 'plus' ? 'عرض باقة بلس' : 'عرض باقة برو')}</button>`;
   if (inSettings && billingEnabled && billingPlan === 'basic' && plan.price) {
     return `<button class="btn primary" data-subscribe="${plan.key}">${translate(plan.key === 'plus' ? 'الترقية إلى بلس' : 'الترقية إلى برو')}</button>`;
   }
@@ -2017,8 +2056,8 @@ $('#dashboard').addEventListener('click', async event => {
 const pricingSection = $('#pricing');
 if (pricingSection) {
   const pricingContent = $('#landingPlans') || pricingSection;
-  pricingContent.innerHTML = renderPlans() + `<section class="landing-comparison" aria-labelledby="planComparisonTitle">
-    <h3 id="planComparisonTitle">${translate('قارن الباقات')}</h3>${renderPlanComparison(true)}</section>`;
+  pricingContent.innerHTML = renderPlans() + `<details class="landing-comparison public-comparison">
+    <summary>${translate('قارن الباقات')}</summary>${renderPlanComparison(true)}</details>`;
 }
 
 function renderPlanComparison(landing = false) {
@@ -2032,18 +2071,6 @@ function renderPlanComparison(landing = false) {
         }).join('')}</tr>`).join('')}</tbody>
       ${landing ? `<tfoot><tr><td></td>${subscriptionPlans.map(plan => `<td>${renderPlanAction(plan, false)}</td>`).join('')}</tr></tfoot>` : ''}</table></div>`;
 }
-
-async function loadLandingMetrics() {
-  if (!backend || document.documentElement.classList.contains('shared-form-page')) return;
-  const { data, error } = await backend.rpc('forma_landing_metrics');
-  if (error || !data?.forms) return;
-  const count = new Intl.NumberFormat(locale);
-  const metrics = $('#landingMetrics');
-  metrics.innerHTML = `<div><bdi>${count.format(data.forms)}</bdi> ${translate('النماذج المنشورة')}</div>
-    <div><bdi>${count.format(data.responses)}</bdi> ${translate('ردود على النماذج المنشورة')}</div>`;
-  metrics.hidden = false;
-}
-loadLandingMetrics().catch(console.error);
 
 function showSettings() {
   const profile = user();

@@ -567,6 +567,17 @@ for (const row of [
   ["عند إيقاف هذا الخيار، يُطبّق حد الرد الواحد على المتصفح المستخدم.","Turning this off limits submissions to one per browser.","Al desactivar esta opción se admite un envío por navegador.","Bei deaktivierter Option ist eine Antwort pro Browser möglich.","Bu seçenek kapalıyken tarayıcı başına bir yanıt kabul edilir."],
 ]) translations.set(row[0], row);
 
+for (const row of [
+  ["ابدأ مجانًا","Start free","Empieza gratis","Kostenlos starten","Ücretsiz başla"],
+  ["كيف تعمل؟","How does it work?","¿Cómo funciona?","Wie funktioniert es?","Nasıl çalışır?"],
+  ["لوحة الردود التجريبية","Demo response dashboard","Panel de respuestas de prueba","Demo-Antwortübersicht","Örnek yanıt paneli"],
+  ["عدد الردود","Responses","Respuestas","Antworten","Yanıtlar"],
+  ["تظهر إجابتك هنا بعد الإرسال.","Your answer appears here after you submit.","Tu respuesta aparece aquí al enviar.","Nach dem Senden erscheint deine Antwort hier.","Yanıtın gönderdikten sonra burada görünür."],
+  ["عرض كل القوالب","Show all templates","Ver todas las plantillas","Alle Vorlagen anzeigen","Tüm şablonları göster"],
+  ["عرض قوالب أقل","Show fewer templates","Ver menos plantillas","Weniger Vorlagen anzeigen","Daha az şablon göster"],
+  ["أسئلة","questions","preguntas","Fragen","soru"],
+]) translations.set(row[0], row);
+
 let savedLocale;
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';
@@ -602,9 +613,12 @@ const languagePicker = document.getElementById('languagePicker');
 const currentLanguage = document.getElementById('currentLanguage');
 const selectedLanguage = languagePicker?.querySelector(`[data-locale="${locale}"]`);
 if (currentLanguage && selectedLanguage) {
-const globe = document.createElement('span');
+const globe = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 globe.setAttribute('aria-hidden', 'true');
-globe.textContent = '🌐';
+globe.setAttribute('viewBox', '0 0 24 24');
+const globePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+globePath.setAttribute('d', 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z');
+globe.append(globePath);
 currentLanguage.replaceChildren(globe, document.createTextNode(selectedLanguage.textContent.trim()));
 currentLanguage.lang = locale;
 selectedLanguage.setAttribute('aria-current', 'true');

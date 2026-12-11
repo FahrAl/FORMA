@@ -724,6 +724,24 @@ dialog.builder[open] .builder-head { background:var(--forma-navy); color:white; 
 }
 #appView.workspace-dark :is(.user-card button,.app-head input) { color:var(--ink); }
 #appView.workspace-dark .new-form-section { background:var(--forma-navy); }
+#appView.workspace-dark .new-form-section .new-form-tile {
+  background:#ff9b4f; border-color:#ff9b4f; color:#22243d;
+}
+#appView.workspace-dark .new-form-section .new-form-tile:hover { background:#ffb674; border-color:#ffb674; }
+#appView.workspace-dark .new-form-section .new-form-tile span { background:#ffd4ad; color:#703400; }
+#appView.workspace-dark .sidebar .side-links button { color:var(--muted); }
+#appView.workspace-dark .sidebar .side-links button:is(.active,:hover) {
+  background:#35436c; color:#f1f4ff;
+}
+#appView.workspace-dark .sidebar .side-links button:focus-visible,
+#appView.workspace-dark .new-form-section .new-form-tile:focus-visible {
+  outline:2px solid #b2c2ff; outline-offset:2px;
+}
+#appView.workspace-dark .form-card-metrics { background:#171f34; border-color:#495677; }
+#appView.workspace-dark .form-card-metrics div { background:#2c3757; }
+#appView.workspace-dark .form-card-metrics dt { color:#d2dbf1; }
+#appView.workspace-dark .form-card-metrics dd { color:#b2c2ff; }
+#appView.workspace-dark .dashboard-count-icon { color:#b2c2ff; background:#303e64; }
 #appView.workspace-dark a { color:#aebdff; }
 #appView.workspace-dark .support-form :is(select,option,textarea,input:not([type="radio"])) {
   color:#eff1fb;
@@ -884,4 +902,50 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
 @media(max-width:390px) {
   .nav .brand { font-size:1rem; gap:.35rem; }
   .nav .brand-mark { width:1.8rem; height:1.8rem; }
+}
+
+@media(max-width:800px) {
+  #appView .sidebar {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto 44px;
+    align-items:center;
+    gap:.55rem;
+    padding:.65rem .75rem;
+  }
+  #appView .sidebar .brand { grid-area:1 / 1; min-width:0; }
+  #appView .sidebar .new-form { grid-area:1 / 2; min-height:44px; margin:0; padding:.45rem .6rem; font-size:.8rem; }
+  #appView .workspace-menu { grid-area:1 / 3; min-height:44px; width:44px; justify-content:center; }
+  #appView .sidebar > :is(.workspace-switch,.side-links,.user-card,.language-picker) { grid-column:1 / -1; }
+  #appView .sidebar:not(.navigation-open) > :is(.workspace-switch,.user-card,.language-picker) { display:none; }
+  #appView .sidebar.navigation-open .side-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; }
+  #appView .side-links button { min-height:44px; padding:.45rem; overflow-wrap:anywhere; }
+  #appView .sidebar .language-picker { justify-self:start; }
+  #appView .sidebar .language-options { inset-block:calc(100% + .35rem) auto; }
+  #appView .workspace { min-width:0; padding:.85rem .75rem 2rem; }
+  #appView .app-head { padding:.7rem .8rem; gap:.55rem; margin-bottom:.75rem; }
+  #appView .app-head h2 { font-size:1.2rem; }
+  #appView .app-head .search { padding:.45rem .65rem; }
+  #appView .new-form-section { padding:.75rem; gap:.5rem; }
+  #appView .new-form-section h2 { flex-basis:100%; }
+  #appView .new-form-section button { min-height:44px; }
+  #appView .new-form-tile span { width:1.65rem; height:1.65rem; }
+  #appView .dashboard-counts { grid-template-columns:repeat(auto-fit,minmax(5.4rem,1fr)); gap:.4rem; margin-block:.75rem; }
+  #appView .dashboard-counts li { grid-template-columns:1fr; justify-items:center; text-align:center; padding:.55rem .25rem; gap:.3rem; }
+  #appView .dashboard-counts li > div { font-size:.75rem; }
+  #appView .dashboard-counts strong { font-size:1.15rem; }
+  #appView .dashboard-count-icon { width:1.9rem; height:1.9rem; }
+  #appView .dashboard-count-icon svg { width:1rem; height:1rem; }
+  #appView .dashboard-form { padding:.75rem; }
+  #appView .form-card-metrics div { min-height:3.25rem; }
+  #appView .dashboard-actions { display:flex; flex-wrap:wrap; gap:.35rem; }
+  #appView .dashboard-actions > button,#appView .dashboard-actions summary { min-height:44px; }
+  #appView .response-list { padding:.6rem; min-width:0; }
+  #appView .response-list .view-toolbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
+  #appView .response-list .view-toolbar label:first-child { grid-column:1 / -1; }
+  #appView .response-list .view-toolbar :is(input,select) { width:100%; min-width:0; min-height:44px; font-size:1rem; }
+  #appView .response-list .view-toolbar input[type="date"] { appearance:none; }
+  #appView .response-group { padding:.5rem; margin-block:.65rem; }
+  #appView .response-group h3 { gap:.4rem; padding:.4rem 0 .6rem; }
+  #appView .response-group h3 > bdi { min-width:0; }
+  #appView .response-group h3 .btn { min-height:44px; }
 }

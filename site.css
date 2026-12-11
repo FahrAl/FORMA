@@ -335,7 +335,8 @@ html:has(.platform-panel) { scrollbar-width:thin; scrollbar-color:#89839d #f4f2f
 .response-filter select { width:100%; padding:.65rem; border:1px solid var(--line); border-radius:9px; background:white; color:var(--ink); font:inherit; }
 .response-group { margin-block:1rem; border:1px solid var(--line); border-radius:12px; padding:.75rem; overflow-wrap:anywhere; }
 .response-group h3 { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem; margin:0; padding:.4rem .5rem .75rem; border-block-end:1px solid var(--line); }
-.response-group h3 span { color:#4437c8; background:var(--soft); border-radius:99px; padding:.25rem .55rem; font-size:.875rem; }
+.response-group h3 > span { color:#4437c8; background:var(--soft); border-radius:99px; padding:.25rem .55rem; font-size:.875rem; }
+.response-group h3 .btn { margin-inline-start:auto; padding:.35rem .9rem; font-size:.85rem; font-weight:600; line-height:1.4; border-radius:99px; white-space:nowrap; }
 .preview-live input[type="file"], .attachment-download { max-inline-size:100%; overflow-wrap:anywhere; }
 .attachment-actions { display:flex; flex-wrap:wrap; gap:.45rem; }
 .attachment-actions > bdi { flex-basis:100%; overflow-wrap:anywhere; }

@@ -1030,46 +1030,83 @@ $('#deleteFormPrompt').addEventListener('submit', async event => {
   }
 });
 const formTemplates = {
-  "رضا العملاء": [
-    ["rating",true,["كيف تقيّم تجربتك معنا؟","How would you rate your experience?","¿Cómo calificas tu experiencia?","Wie bewertest du deine Erfahrung?","Deneyimini nasıl değerlendirirsin?"]],
-    ["choice",true,["هل ستوصي بخدمتنا؟","Would you recommend our service?","¿Recomendarías nuestro servicio?","Würdest du unseren Service empfehlen?","Hizmetimizi önerir misin?"],"yes"],
-    ["long",false,["ما الذي يمكننا تحسينه؟","What could we improve?","¿Qué podríamos mejorar?","Was können wir verbessern?","Neyi iyileştirebiliriz?"]],
-  ],
-  "تسجيل فعالية": [
+  "تواصل معنا": [
     ["text",true,"الاسم الكامل"],
     ["email",true,"البريد الإلكتروني"],
-    ["choice",true,["كيف ستحضر الفعالية؟","How will you attend?","¿Cómo asistirás?","Wie nimmst du teil?","Nasıl katılacaksın?"],"attendance"],
-    ["long",false,["هل لديك احتياجات تتعلق بإتاحة الوصول؟","Do you have any accessibility needs?","¿Tienes alguna necesidad de accesibilidad?","Hast du Anforderungen an die Barrierefreiheit?","Erişilebilirlik ihtiyacın var mı?"]],
+    ["choice",true,["ما موضوع رسالتك؟","What is your message about?","¿Sobre qué es tu mensaje?","Worum geht es in deiner Nachricht?","Mesajın ne hakkında?"],"topic"],
+    ["long",true,["رسالتك","Your message","Tu mensaje","Deine Nachricht","Mesajın"]],
+  ],
+  "رأي العملاء": [
+    ["rating",true,["كيف تقيّم تجربتك معنا؟","How would you rate your experience?","¿Cómo calificas tu experiencia?","Wie bewertest du deine Erfahrung?","Deneyimini nasıl değerlendirirsin?"]],
+    ["choice",true,["ما مدى احتمال أن توصي بنا لصديق؟","How likely are you to recommend us to a friend?","¿Qué probabilidad hay de que nos recomiendes?","Wie wahrscheinlich ist es, dass du uns weiterempfiehlst?","Bizi bir arkadaşına önerme olasılığın nedir?"],"likely"],
+    ["long",false,["ما أكثر ما أعجبك؟","What did you like most?","¿Qué es lo que más te gustó?","Was hat dir am besten gefallen?","En çok neyi beğendin?"]],
+    ["long",false,"ما الذي يمكننا تحسينه؟"],
+  ],
+  "تأكيد حضور فعالية": [
+    ["text",true,"الاسم الكامل"],
+    ["email",true,"البريد الإلكتروني"],
+    ["choice",true,["هل ستحضر الفعالية؟","Will you attend the event?","¿Asistirás al evento?","Nimmst du an der Veranstaltung teil?","Etkinliğe katılacak mısın?"],"rsvp"],
+    ["choice",false,["كم عدد المرافقين معك؟","How many guests will you bring?","¿Cuántos acompañantes traerás?","Wie viele Begleitpersonen bringst du mit?","Yanında kaç misafir getireceksin?"],"guests"],
+    ["long",false,["ملاحظات أو احتياجات خاصة","Notes or special requirements","Notas o necesidades especiales","Hinweise oder besondere Anforderungen","Notlar veya özel ihtiyaçlar"]],
   ],
   "طلب توظيف": [
     ["text",true,"الاسم الكامل"],
     ["email",true,"البريد الإلكتروني"],
+    ["text",true,["رقم الجوال","Phone number","Número de teléfono","Telefonnummer","Telefon numarası"]],
     ["text",true,["ما الوظيفة التي تتقدم لها؟","Which role are you applying for?","¿A qué puesto te postulas?","Für welche Stelle bewirbst du dich?","Hangi pozisyona başvuruyorsun?"]],
-    ["long",true,["لخّص خبرتك ذات الصلة بالوظيفة.","Summarize your relevant experience.","Resume tu experiencia relevante.","Fasse deine relevante Erfahrung zusammen.","İlgili deneyimini özetle."]],
-    ["text",false,["رابط السيرة الذاتية أو ملف الأعمال","Link to your résumé or portfolio","Enlace a tu CV o portafolio","Link zu Lebenslauf oder Portfolio","Özgeçmiş veya portföy bağlantısı"]],
+    ["file",true,["أرفق سيرتك الذاتية","Attach your résumé","Adjunta tu CV","Lebenslauf anhängen","Özgeçmişini ekle"]],
+    ["long",true,["نبذة عن خبرتك ذات الصلة","Tell us about your relevant experience","Cuéntanos tu experiencia relevante","Erzähl uns von deiner relevanten Erfahrung","İlgili deneyiminden bahset"]],
+    ["date",false,["متى يمكنك البدء؟","When can you start?","¿Cuándo puedes empezar?","Ab wann kannst du anfangen?","Ne zaman başlayabilirsin?"]],
   ],
-  "استبيان موظفين": [
-    ["rating",true,["كيف تقيّم بيئة العمل؟","How would you rate your work environment?","¿Cómo calificas tu entorno de trabajo?","Wie bewertest du dein Arbeitsumfeld?","Çalışma ortamını nasıl değerlendirirsin?"]],
-    ["choice",true,["هل تتوفر لك الموارد اللازمة لعملك؟","Do you have the resources you need?","¿Tienes los recursos que necesitas?","Hast du die nötigen Arbeitsmittel?","İhtiyacın olan kaynaklara sahip misin?"],"yes"],
-    ["long",false,"ما الذي يمكننا تحسينه؟"],
+  "نموذج طلب": [
+    ["text",true,"الاسم الكامل"],
+    ["text",true,["رقم الجوال","Phone number","Número de teléfono","Telefonnummer","Telefon numarası"]],
+    ["long",true,["ما المنتجات المطلوبة وكمياتها؟","Which products and quantities do you need?","¿Qué productos y cantidades necesitas?","Welche Produkte und Mengen benötigst du?","Hangi ürünlerden kaç adet istiyorsun?"]],
+    ["choice",true,["طريقة الاستلام","Delivery method","Método de entrega","Liefermethode","Teslimat yöntemi"],"delivery"],
+    ["text",false,["عنوان التوصيل","Delivery address","Dirección de entrega","Lieferadresse","Teslimat adresi"]],
+    ["date",false,["تاريخ الاستلام المفضل","Preferred delivery date","Fecha de entrega preferida","Gewünschtes Lieferdatum","Tercih edilen teslimat tarihi"]],
+    ["long",false,["ملاحظات إضافية","Additional notes","Notas adicionales","Weitere Hinweise","Ek notlar"]],
   ],
-  "طلب خدمة": [
+  "حجز موعد": [
     ["text",true,"الاسم الكامل"],
     ["email",true,"البريد الإلكتروني"],
-    ["text",true,["ما الخدمة التي تحتاجها؟","What service do you need?","¿Qué servicio necesitas?","Welche Leistung benötigst du?","Hangi hizmete ihtiyacın var?"]],
-    ["long",true,["اذكر تفاصيل الطلب.","Describe your request.","Describe tu solicitud.","Beschreibe deine Anfrage.","Talebini açıkla."]],
-    ["date",false,["ما التاريخ المفضل لتنفيذ الخدمة؟","What date works best for you?","¿Qué fecha te viene mejor?","Welches Datum passt dir am besten?","Hangi tarih senin için uygun?"]],
+    ["text",true,["رقم الجوال","Phone number","Número de teléfono","Telefonnummer","Telefon numarası"]],
+    ["date",true,["التاريخ المفضل للموعد","Preferred appointment date","Fecha preferida para la cita","Gewünschter Termin","Tercih edilen randevu tarihi"]],
+    ["choice",true,["الفترة المفضلة","Preferred time of day","Franja horaria preferida","Bevorzugte Tageszeit","Tercih edilen saat aralığı"],"period"],
+    ["long",false,["سبب الموعد","Reason for the appointment","Motivo de la cita","Grund für den Termin","Randevu nedeni"]],
   ],
-  "اختبار معرفي": [
-    ["choice",true,["أي كوكب يُعرف بالكوكب الأحمر؟","Which planet is known as the Red Planet?","¿Qué planeta se conoce como el planeta rojo?","Welcher Planet ist als Roter Planet bekannt?","Hangi gezegen Kızıl Gezegen olarak bilinir?"],["المريخ|Mars|Marte|Mars|Mars","الزهرة|Venus|Venus|Venus|Venüs","عطارد|Mercury|Mercurio|Merkur|Merkür"]],
-    ["choice",true,["كم ضلعًا للمثلث؟","How many sides does a triangle have?","¿Cuántos lados tiene un triángulo?","Wie viele Seiten hat ein Dreieck?","Bir üçgenin kaç kenarı vardır?"],["2","3","4"]],
+  "تقييم دورة تدريبية": [
+    ["rating",true,["كيف تقيّم الدورة بشكل عام؟","How would you rate the course overall?","¿Cómo calificas el curso en general?","Wie bewertest du den Kurs insgesamt?","Kursu genel olarak nasıl değerlendirirsin?"]],
+    ["rating",true,["كيف تقيّم أداء المدرّب؟","How would you rate the instructor?","¿Cómo calificas al instructor?","Wie bewertest du die Lehrkraft?","Eğitmeni nasıl değerlendirirsin?"]],
+    ["choice",true,["هل حققت الدورة توقعاتك؟","Did the course meet your expectations?","¿El curso cumplió tus expectativas?","Hat der Kurs deine Erwartungen erfüllt?","Kurs beklentilerini karşıladı mı?"],"yes"],
+    ["long",false,["ما أكثر ما استفدت منه؟","What was most useful to you?","¿Qué te resultó más útil?","Was war für dich am nützlichsten?","Senin için en faydalı olan neydi?"]],
+    ["long",false,["اقتراحات للتحسين","Suggestions for improvement","Sugerencias de mejora","Verbesserungsvorschläge","İyileştirme önerileri"]],
+  ],
+  "اختبار قصير": [
+    ["text",true,"الاسم الكامل"],
+    ["email",true,"البريد الإلكتروني"],
+    ["choice",true,["ما عاصمة اليابان؟","What is the capital of Japan?","¿Cuál es la capital de Japón?","Was ist die Hauptstadt von Japan?","Japonya’nın başkenti neresidir?"],["طوكيو|Tokyo|Tokio|Tokio|Tokyo","أوساكا|Osaka|Osaka|Osaka|Osaka","كيوتو|Kyoto|Kioto|Kyoto|Kyoto"]],
+    ["choice",true,["كم عدد قارات العالم؟","How many continents are there?","¿Cuántos continentes hay?","Wie viele Kontinente gibt es?","Kaç kıta vardır?"],["5","6","7"]],
     ["choice",true,["ما أكبر محيط على الأرض؟","What is the largest ocean on Earth?","¿Cuál es el océano más grande de la Tierra?","Was ist der größte Ozean der Erde?","Dünya’nın en büyük okyanusu hangisidir?"],["الأطلسي|Atlantic|Atlántico|Atlantik|Atlas","الهادئ|Pacific|Pacífico|Pazifik|Pasifik","الهندي|Indian|Índico|Indischer Ozean|Hint"]],
+  ],
+  "بلاغ دعم فني": [
+    ["text",true,"الاسم الكامل"],
+    ["email",true,"البريد الإلكتروني"],
+    ["choice",true,["ما نوع المشكلة؟","What kind of issue is it?","¿Qué tipo de problema es?","Um welche Art von Problem geht es?","Sorun ne türde?"],"issue"],
+    ["long",true,["صف المشكلة بالتفصيل","Describe the issue in detail","Describe el problema en detalle","Beschreibe das Problem genau","Sorunu ayrıntılı açıkla"]],
+    ["file",false,["أرفق لقطة شاشة (اختياري)","Attach a screenshot (optional)","Adjunta una captura (opcional)","Screenshot anhängen (optional)","Ekran görüntüsü ekle (isteğe bağlı)"]],
   ],
 };
 
 const templateOptions = {
   yes: ['نعم|Yes|Sí|Ja|Evet', 'إلى حد ما|Somewhat|En parte|Teilweise|Kısmen', 'لا|No|No|Nein|Hayır'],
-  attendance: ['حضوريًا|In person|Presencial|Vor Ort|Yüz yüze', 'عن بُعد|Online|En línea|Online|Çevrimiçi'],
+  topic: ['استفسار عام|General inquiry|Consulta general|Allgemeine Anfrage|Genel soru', 'دعم فني|Technical support|Soporte técnico|Technischer Support|Teknik destek', 'مبيعات|Sales|Ventas|Vertrieb|Satış', 'أخرى|Other|Otro|Sonstiges|Diğer'],
+  likely: ['مرجّح جدًا|Very likely|Muy probable|Sehr wahrscheinlich|Çok olası', 'مرجّح|Likely|Probable|Wahrscheinlich|Olası', 'محايد|Neutral|Neutral|Neutral|Kararsız', 'غير مرجّح|Unlikely|Poco probable|Unwahrscheinlich|Olası değil'],
+  rsvp: ['نعم، سأحضر|Yes, I’ll attend|Sí, asistiré|Ja, ich komme|Evet, katılacağım', 'ربما|Maybe|Quizás|Vielleicht|Belki', 'لا، أعتذر|No, I can’t attend|No podré asistir|Nein, leider nicht|Hayır, katılamayacağım'],
+  guests: ['لا أحد|None|Ninguno|Keine|Yok', '1|1|1|1|1', '2|2|2|2|2', '3 أو أكثر|3 or more|3 o más|3 oder mehr|3 veya daha fazla'],
+  delivery: ['توصيل|Delivery|Envío a domicilio|Lieferung|Adrese teslim', 'استلام من المتجر|Store pickup|Recogida en tienda|Abholung im Geschäft|Mağazadan teslim al'],
+  period: ['صباحًا|Morning|Mañana|Vormittag|Sabah', 'ظهرًا|Afternoon|Tarde|Nachmittag|Öğleden sonra', 'مساءً|Evening|Noche|Abend|Akşam'],
+  issue: ['تسجيل الدخول|Signing in|Inicio de sesión|Anmeldung|Giriş yapma', 'الدفع|Payment|Pago|Zahlung|Ödeme', 'خلل تقني|Technical bug|Error técnico|Technischer Fehler|Teknik hata', 'أخرى|Other|Otro|Sonstiges|Diğer'],
 };
 let selectedTemplate = null;
 
@@ -1091,13 +1128,17 @@ function templateQuestions(key) {
 }
 
 const templateMetadata = [
-  ['تجربة العملاء', 'قِس رضا العملاء واعرف ما يحتاج إلى تحسين.', 'blue', 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z'],
-  ['الفعاليات', 'اجمع بيانات الحضور وتفضيلات المشاركة.', 'amber', 'M4 6h16v15H4z M8 3v6m8-6v6M4 11h16'],
-  ['الموارد البشرية', 'استقبل طلبات الوظائف والخبرات وروابط السير الذاتية.', 'green', 'M3 7h18v13H3z M8 7V4h8v3M3 12h18'],
-  ['الموارد البشرية', 'تعرّف على احتياجات الفريق وجودة بيئة العمل.', 'green', workspaceIcons.users],
-  ['الخدمات', 'اجمع تفاصيل الخدمة المطلوبة والموعد المناسب.', 'amber', workspaceIcons.forms],
-  ['التعليم', 'اختبر المعرفة بأسئلة اختيار من متعدد.', 'blue', 'm3 9 9-5 9 5-9 5z M6 11v6c3 3 9 3 12 0v-6'],
+  ['تواصل', 'استقبل رسائل واستفسارات زوارك في مكان واحد.', 'blue', 'M3 5h18v14H3z M3 5l9 7 9-7'],
+  ['تجربة العملاء', 'اعرف رأي عملائك ومدى استعدادهم للتوصية بك.', 'amber', 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z'],
+  ['الفعاليات', 'اعرف من سيحضر وعدد المرافقين قبل الفعالية.', 'green', 'M4 6h16v15H4z M8 3v6m8-6v6M4 11h16'],
+  ['الموارد البشرية', 'استقبل طلبات المرشحين مع السير الذاتية.', 'blue', 'M3 7h18v13H3z M8 7V4h8v3M3 12h18'],
+  ['المبيعات', 'استقبل طلبات الشراء وطريقة الاستلام المفضلة.', 'amber', 'M5 8h14l-1 12H6z M9 8V6a3 3 0 0 1 6 0v2'],
+  ['الخدمات', 'دع عملاءك يختارون اليوم والفترة المناسبة لموعدهم.', 'green', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3 2'],
+  ['التعليم', 'اجمع تقييم المتدربين للدورة والمدرّب.', 'blue', 'm3 9 9-5 9 5-9 5z M6 11v6c3 3 9 3 12 0v-6'],
+  ['التعليم', 'اختبر المعرفة بأسئلة اختيار من متعدد.', 'amber', 'M4 4h16v16H4z M8 12l3 3 5-6'],
+  ['الدعم', 'استقبل بلاغات المشاكل مع لقطات الشاشة.', 'green', 'M4 5h16v11H9l-5 4z'],
 ];
+
 
 function mountTemplateGallery(container, landing = false) {
   const categories = [...new Set(templateMetadata.map(([category]) => category))];

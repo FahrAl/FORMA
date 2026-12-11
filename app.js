@@ -1862,6 +1862,11 @@ function showSettings() {
   billingEnabled = false;
 
   $('#dashboard').innerHTML = `
+    <div class="settings-appearance">
+      <button type="button" class="btn soft settings-theme-toggle" data-workspace-dark aria-pressed="${workspaceDark}">
+        ${translate('الوضع الداكن')}
+      </button>
+    </div>
     <div class="settings-grid">
       <section class="settings-card">
         <h3>${translate('معلومات الحساب')}</h3>
@@ -1902,17 +1907,15 @@ function showSettings() {
     <section class="settings-plans">
       <h3>${translate('خطط FORMA')}</h3>
       <div id="settingsBillingPlans">${renderPlans(true)}</div>
-    </section>
-    <section class="settings-card workspace-preferences">
-      <h3>${translate('المظهر')}</h3>
-      <label><input type="checkbox" data-workspace-dark ${workspaceDark ? 'checked' : ''}> ${translate('الوضع الداكن')}</label>
     </section>`;
   refreshBilling($('#settingsBillingPlans')).catch(reportDatabaseError);
 }
 
-$('#dashboard').addEventListener('change', event => {
-  if (!event.target.matches('[data-workspace-dark]')) return;
-  workspaceDark = event.target.checked;
+$('#dashboard').addEventListener('click', event => {
+  const button = event.target.closest('[data-workspace-dark]');
+  if (!button) return;
+  workspaceDark = !workspaceDark;
+  button.setAttribute('aria-pressed', String(workspaceDark));
   $('#appView').classList.toggle('workspace-dark', workspaceDark);
   try { localStorage.setItem('forma_workspace_dark', String(workspaceDark)); } catch {}
 });
@@ -2221,14 +2224,14 @@ async function showResponses() {
         </h3>
         ${canDelete ? `<button class="btn soft" type="button" data-delete-responses ${filtered.some(({ response }) => selection.has(response.id)) ? '' : 'disabled'}>${translate('حذف الردود المحددة')}</button>` : ''}
         ${view === 'table' ? `<table class="response-table"><thead><tr>
-          ${canDelete ? `<th scope="col">${translate('تحديد')}</th>` : ''}
+          ${canDelete ? `<th scope="col" class="response-selection-cell">${translate('تحديد')}</th>` : ''}
           <th scope="col">${translate('الرد رقم')}</th><th scope="col">${translate('وقت الإرسال')}</th>
           </tr></thead><tbody>` : ''}
         ${filtered.slice(page * 20, page * 20 + 20).map(({ response, number }) => {
           const checkbox = canDelete ? `<input type="checkbox" class="response-select" value="${escapeHtml(response.id)}"
             aria-label="${translate('تحديد الرد')} ${number}" ${selection.has(response.id) ? 'checked' : ''}>` : '';
           return view === 'table'
-            ? `<tr>${canDelete ? `<td>${checkbox}</td>` : ''}<td>${renderResponse(response, number, false)}</td>
+            ? `<tr>${canDelete ? `<td class="response-selection-cell">${checkbox}</td>` : ''}<td>${renderResponse(response, number, false)}</td>
                 <td><time datetime="${escapeHtml(response.submitted_at)}">${formatWorkspaceDate(response.submitted_at)}</time></td></tr>`
             : `<div class="response-row">${checkbox}${renderResponse(response, number)}</div>`;
         }).join('')}

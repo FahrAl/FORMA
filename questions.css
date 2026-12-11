@@ -936,11 +936,46 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
 #landingPlans .plan-card :is(.btn,.plan-status) { margin-top:auto; text-align:center; }
 #landingPlans .plan-card:nth-child(2) .soft { background:white; color:#2336c7; }
 .landing-price-note { color:#46536c; margin:1rem 0 0; }
-.landing-comparison { margin-top:1rem; max-width:100%; }
-.landing-comparison summary { cursor:pointer; font-weight:700; padding:.65rem 0; }
+#pricingTitle { margin-block-end:.5rem; }
+.pricing-intro { text-align:center; color:var(--muted); margin:0 0 2.1rem; }
+#landingPlans .plans-grid { gap:clamp(.85rem,2.2vw,1.5rem); }
+.plan-card[data-plan-key] { position:relative; align-items:stretch; padding:clamp(1rem,2.4vw,1.65rem); }
+#landingPlans .plan-card[data-plan-key] { border-radius:22px; box-shadow:0 12px 28px #2024400b; }
+#landingPlans .plan-card[data-plan-key="plus"] { box-shadow:0 16px 32px #2535c52b; }
+.plan-card[data-plan-key] .plan-recommended { position:absolute; inset-block-start:0; inset-inline-start:50%; transform:translate(-50%,-50%); white-space:nowrap; }
+[dir="rtl"] .plan-card[data-plan-key] .plan-recommended { transform:translate(50%,-50%); }
+.plan-card .plan-description { font-size:.88rem; line-height:1.6; margin:.4rem 0 .6rem; min-block-size:2.8em; }
+.plan-card[data-plan-key] .plan-price { display:flex; align-items:baseline; flex-wrap:wrap; gap:.45rem; margin:.25rem 0 .9rem; }
+.plan-card[data-plan-key] .plan-price strong { font-size:clamp(2rem,4vw,3rem); line-height:1.1; }
+.plan-action { min-block-size:46px; display:flex; align-items:stretch; }
+.plan-action > :is(.btn,.plan-status) { display:block; width:100%; margin:0; text-align:center; }
+.plan-action > .btn { min-height:46px; border-radius:10px; }
+#landingPlans .plan-action > .btn { margin:0; }
+#landingPlans [data-plan-key="basic"] .plan-action .btn { background:white; color:#2638bf; border:1px solid #2638bf; }
+#landingPlans [data-plan-key="pro"] .plan-action .btn { background:#17213a; color:white; }
+.plan-features { border-block-start:1px solid var(--line); margin-block-start:1.25rem; padding-block-start:1rem; }
+.plan-features p { font-size:.85rem; margin:0 0 .5rem; }
+.plan-features ul { margin:0; }
+#landingPlans [data-plan-key="plus"] .plan-features { border-color:#ffffff55; }
+.landing-comparison { margin:clamp(2rem,5vw,3.5rem) 0 0; }
+.landing-comparison h3 { text-align:center; font-size:clamp(1.25rem,3vw,1.6rem); margin-block-end:1rem; }
+.plan-table-wrap { border:1px solid var(--line); border-radius:18px; overflow:hidden; background:#fff; }
 .landing-comparison table { width:100%; table-layout:fixed; border-collapse:collapse; }
-.landing-comparison th:first-child { width:44%; text-align:start; }
-.landing-comparison :is(th,td) { padding:.6rem .35rem; border-bottom:1px solid var(--line); text-align:center; overflow-wrap:anywhere; }
+.landing-comparison th:first-child { width:37%; text-align:start; }
+.landing-comparison :is(th,td) { padding:.9rem .5rem; border-block-end:1px solid var(--line); text-align:center; overflow-wrap:anywhere; }
+.landing-comparison :is(th,td):nth-child(3) { background:#f0f2ff; }
+.landing-comparison thead small { display:block; color:#43506d; font-weight:400; margin-block-start:.2rem; }
+.landing-comparison .plan-included { color:#067257; font-weight:800; }
+.landing-comparison .plan-excluded { color:#657089; }
+.landing-comparison tfoot td { border:0; }
+.landing-comparison tfoot .btn { min-height:44px; max-width:100%; }
+.landing-comparison tfoot [data-landing-plan="plus"] { background:#2638bf; color:#fff; }
+.landing-comparison tfoot [data-landing-plan="pro"] { background:#17213a; color:#fff; }
+@media(max-width:600px) {
+  #landingPlans .plans-grid { grid-template-columns:1fr; row-gap:1.15rem; }
+  .landing-comparison :is(th,td) { padding:.55rem .25rem; font-size:.72rem; }
+  .landing-comparison tfoot .btn { padding:.35rem .2rem; font-size:.7rem; }
+}
 #homeView .forma-faq { background:transparent; padding-block:clamp(1.5rem,4vw,3rem); }
 #homeView .forma-faq details { border-radius:16px; }
 #homeView .forma-faq summary { flex-direction:row-reverse; justify-content:flex-end; min-height:3.4rem; }

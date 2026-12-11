@@ -546,6 +546,13 @@ for (const row of [
   ["خدمة الذكاء الاصطناعي مشغولة. حاول مرة أخرى بعد قليل.","The AI service is busy. Try again shortly.","El servicio de IA está ocupado. Inténtalo en breve.","Der KI-Dienst ist ausgelastet. Versuche es gleich erneut.","Yapay zekâ hizmeti yoğun. Biraz sonra tekrar dene."],
 ]) translations.set(row[0], row);
 
+for (const row of [
+  ["للبدء وتجربة إنشاء النماذج.","For getting started with forms.","Para empezar a crear formularios.","Für den Einstieg in die Formularerstellung.","Form oluşturmaya başlamak için."],
+  ["لمن يجمع الردود باستمرار ويريد تصديرها.","For collecting and exporting responses regularly.","Para recopilar y exportar respuestas con frecuencia.","Für die regelmäßige Erfassung und den Export von Antworten.","Düzenli olarak yanıt toplayıp dışa aktarmak için."],
+  ["للفرق التي تعمل على النماذج معًا.","For teams that build forms together.","Para equipos que crean formularios juntos.","Für Teams, die gemeinsam Formulare erstellen.","Birlikte form hazırlayan ekipler için."],
+  ["ابدأ مجانًا، وانتقل إلى خطة أعلى عندما تحتاج مزايا إضافية.","Start free and upgrade when you need more features.","Empieza gratis y mejora tu plan cuando necesites más funciones.","Starte kostenlos und wechsle bei Bedarf auf einen größeren Tarif.","Ücretsiz başla, daha fazla özellik gerektiğinde planını yükselt."],
+]) translations.set(row[0], row);
+
 let savedLocale;
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';

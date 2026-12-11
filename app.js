@@ -1834,9 +1834,9 @@ questionPicker.addEventListener('click', event => {
 });
 
 const subscriptionPlans = [
-  { key: 'basic', name: 'بيسك', price: 0, features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية'] },
-  { key: 'plus', name: 'بلس', price: 49, features: ['كل مزايا بيسك', 'تصدير الردود إلى CSV', 'تخصيص ألوان النموذج وشعاره'] },
-  { key: 'pro', name: 'برو', price: 79, features: ['كل مزايا بلس', 'التعاون مع 3 أعضاء', 'صلاحيات مخصصة للأعضاء'] },
+  { key: 'basic', name: 'بيسك', price: 0, description: 'للبدء وتجربة إنشاء النماذج.', features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية', 'تخصيص مظهر النموذج'] },
+  { key: 'plus', name: 'بلس', price: 49, description: 'لمن يجمع الردود باستمرار ويريد تصديرها.', inherits: 'كل مزايا بيسك', features: ['تصدير الردود إلى CSV'] },
+  { key: 'pro', name: 'برو', price: 79, description: 'للفرق التي تعمل على النماذج معًا.', inherits: 'كل مزايا بلس', features: ['التعاون مع 3 أعضاء', 'صلاحيات مخصصة للأعضاء'] },
 ];
 let billingPlan = 'basic';
 let billingEnabled = false;
@@ -1852,17 +1852,28 @@ async function readWorkspacePlan() {
     : data?.some(item => item.plan === 'plus') ? 'plus' : 'basic';
 }
 
-function renderPlans(inSettings = false) {
+function planPrice(plan, prominent = false) {
+  if (!plan.price) return `<strong>${translate('مجانًا')}</strong>`;
   const priceFormat = new Intl.NumberFormat(locale, {
-    style: 'currency', currency: 'SAR', maximumFractionDigits: 0,
+    maximumFractionDigits: 0,
   });
+  const amount = `<bdi>${priceFormat.format(plan.price)}</bdi>`;
+  const unit = `<span><bdi>${locale === 'ar' ? 'ر.س.' : 'SAR'}</bdi> / ${translate('شهريًا')}</span>`;
+  return prominent ? `<strong>${amount}</strong> ${unit}` : `${amount} ${unit}`;
+}
+
+function renderPlans(inSettings = false) {
   return `<div class="plans-grid">${subscriptionPlans.map(plan => `
-    <article class="plan-card ${inSettings && plan.key === billingPlan ? 'is-current' : ''}">
-      <h3>${translate(plan.name)} ${plan.key === 'plus' ? `<span class="status-badge plan-recommended">${translate('موصى بها')}</span>` : ''}</h3>
-      <p class="plan-price">${plan.price ? `<strong><bdi>${priceFormat.format(plan.price)}</bdi></strong> <span>${translate('شهريًا')}</span>`
-        : `<strong>${translate('مجانًا')}</strong>`}</p>
-      <ul>${plan.features.map(feature => `<li>${translate(feature)}</li>`).join('')}</ul>
-      ${renderPlanAction(plan, inSettings)}
+    <article class="plan-card ${inSettings && plan.key === billingPlan ? 'is-current' : ''}" data-plan-key="${plan.key}">
+      ${plan.key === 'plus' ? `<span class="status-badge plan-recommended">${translate('موصى بها')}</span>` : ''}
+      <h3>${translate(plan.name)}</h3>
+      <p class="plan-description">${translate(plan.description)}</p>
+      <p class="plan-price">${planPrice(plan, true)}</p>
+      <div class="plan-action">${renderPlanAction(plan, inSettings)}</div>
+      <div class="plan-features">
+        ${plan.inherits ? `<p>${translate(plan.inherits)}</p>` : ''}
+        <ul>${plan.features.map(feature => `<li>${translate(feature)}</li>`).join('')}</ul>
+      </div>
     </article>`).join('')}</div>`;
 }
 
@@ -1926,20 +1937,17 @@ $('#dashboard').addEventListener('click', async event => {
 const pricingSection = $('#pricing');
 if (pricingSection) {
   const pricingContent = $('#landingPlans') || pricingSection;
-  const comparison = [
-    ['إنشاء النماذج ومشاركتها', ['basic', 'plus', 'pro']],
-    ['عرض الردود الفردية', ['basic', 'plus', 'pro']],
-    ['تصدير الردود إلى CSV', ['plus', 'pro']],
-    ['التعاون مع 3 أعضاء', ['pro']],
-  ];
-  pricingContent.innerHTML = renderPlans() + `<details class="landing-comparison"><summary>${translate('قارن الباقات')}</summary>
-    <table><thead><tr><th scope="col">${translate('المميزات')}</th>
-      ${subscriptionPlans.map(plan => `<th scope="col">${translate(plan.name)}</th>`).join('')}</tr></thead>
-      <tbody>${comparison.map(([feature, plans]) => `<tr><th scope="row">${translate(feature)}</th>
-        ${subscriptionPlans.map(plan => {
-          const included = plans.includes(plan.key);
-          return `<td aria-label="${translate(included ? 'متاح' : 'غير متاح')}">${included ? '✓' : '—'}</td>`;
-        }).join('')}</tr>`).join('')}</tbody></table></details>`;
+  const comparison = subscriptionPlans.flatMap((plan, tier) => plan.features.map(feature => ({ feature, tier })));
+  pricingContent.innerHTML = renderPlans() + `<section class="landing-comparison" aria-labelledby="planComparisonTitle">
+    <h3 id="planComparisonTitle">${translate('قارن الباقات')}</h3>
+    <div class="plan-table-wrap"><table aria-labelledby="planComparisonTitle"><thead><tr><th scope="col">${translate('المميزات')}</th>
+      ${subscriptionPlans.map(plan => `<th scope="col">${translate(plan.name)}<small>${planPrice(plan)}</small></th>`).join('')}</tr></thead>
+      <tbody>${comparison.map(({ feature, tier }) => `<tr><th scope="row">${translate(feature)}</th>
+        ${subscriptionPlans.map((_, index) => {
+          const included = index >= tier;
+          return `<td class="${included ? 'plan-included' : 'plan-excluded'}" aria-label="${translate(included ? 'متاح' : 'غير متاح')}">${included ? '✓' : '—'}</td>`;
+        }).join('')}</tr>`).join('')}</tbody>
+      <tfoot><tr><td></td>${subscriptionPlans.map(plan => `<td>${renderPlanAction(plan, false)}</td>`).join('')}</tr></tfoot></table></div></section>`;
 }
 
 async function loadLandingMetrics() {

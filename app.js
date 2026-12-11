@@ -2225,7 +2225,7 @@ async function showResponses() {
         ${canDelete ? `<button class="btn soft" type="button" data-delete-responses ${filtered.some(({ response }) => selection.has(response.id)) ? '' : 'disabled'}>${translate('حذف الردود المحددة')}</button>` : ''}
         ${view === 'table' ? `<table class="response-table"><thead><tr>
           ${canDelete ? `<th scope="col" class="response-selection-cell">${translate('تحديد')}</th>` : ''}
-          <th scope="col">${translate('الرد رقم')}</th><th scope="col">${translate('وقت الإرسال')}</th>
+          <th scope="col">${translate('رقم الرد')}</th><th scope="col">${translate('وقت الإرسال')}</th>
           </tr></thead><tbody>` : ''}
         ${filtered.slice(page * 20, page * 20 + 20).map(({ response, number }) => {
           const checkbox = canDelete ? `<input type="checkbox" class="response-select" value="${escapeHtml(response.id)}"
@@ -2279,11 +2279,13 @@ function confirmResponseDeletion(ids) {
   if (!ids.length) return;
   const dialog = document.createElement('dialog');
   dialog.setAttribute('aria-labelledby', 'responseDeleteTitle');
+  dialog.setAttribute('aria-describedby', 'responseDeleteMessage');
   dialog.innerHTML = `<form class="settings-edit">
     <h2 id="responseDeleteTitle">${translate('حذف الردود المحددة')}</h2>
-    <p>${translate('سيتم حذف الردود المحددة ومرفقاتها نهائيًا.')} <bdi>${ids.length}</bdi></p>
-    <div class="form-actions"><button class="btn soft" type="button" data-close autofocus>${translate('إلغاء')}</button>
-      <button class="btn primary" type="submit">${translate('حذف')}</button></div><p role="alert"></p>
+    <p id="responseDeleteMessage">${translate('سيتم حذف الردود المحددة ومرفقاتها نهائيًا.')}
+      <span class="response-delete-count">${translate('الردود المحددة')} <bdi>${new Intl.NumberFormat(locale).format(ids.length)}</bdi></span></p>
+    <div class="form-actions response-delete-actions"><button class="btn soft" type="button" data-close autofocus>${translate('إلغاء')}</button>
+      <button class="btn response-delete-confirm" type="submit">${translate('تأكيد الحذف')}</button></div><p role="alert"></p>
   </form>`;
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
   $('form', dialog).addEventListener('submit', async event => {
@@ -2389,7 +2391,7 @@ function renderResponse(response, number, includeDate = true) {
     }
     return `<details class="response-details">
       <summary>
-        <strong>${translate('الرد رقم')} ${number}</strong>
+        <strong aria-label="${translate('الرد رقم')} ${number}">${includeDate ? translate('الرد رقم') + ' ' : ''}<bdi>${number}</bdi></strong>
         ${includeDate ? `<time datetime="${escapeHtml(response.submitted_at)}">${formatWorkspaceDate(response.submitted_at)}</time>` : ''}
       </summary>
       <div class="response-body">

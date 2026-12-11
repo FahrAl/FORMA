@@ -376,10 +376,13 @@ function showSupport() {
   $('#dashboard').innerHTML = `
     <section class="support-view">
       <p class="support-intro">${translate('تواصل مع الدعم وتابع الردود من صفحة رسائلك.')}</p>
-      <details class="support-quick"><summary>${translate('إجابات سريعة')}</summary>
-        <p>${translate('إذا تعذّر فتح النموذج، تأكد أنه منشور وأن استقبال الردود مفتوح.')}</p>
-        <p>${translate('إذا تعذّر الدخول بعد التسجيل، تحقق من رابط تأكيد البريد.')}</p>
-      </details>
+      <section class="support-quick" aria-labelledby="supportQuickTitle">
+        <h3 id="supportQuickTitle">${translate('إجابات سريعة')}</h3>
+        <details><summary>${translate('لماذا لا يفتح رابط النموذج؟')}</summary>
+          <p>${translate('إذا تعذّر فتح النموذج، تأكد أنه منشور وأن استقبال الردود مفتوح.')}</p></details>
+        <details><summary>${translate('لماذا لا أستطيع تسجيل الدخول؟')}</summary>
+          <p>${translate('إذا تعذّر الدخول بعد التسجيل، تحقق من رابط تأكيد البريد.')}</p></details>
+      </section>
       <div class="support-layout">
       <form id="supportForm" class="settings-card support-form">
         <fieldset class="support-categories"><legend>${translate('نوع الرسالة')}</legend>

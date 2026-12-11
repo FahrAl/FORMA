@@ -486,6 +486,8 @@ for (const row of [
 for (const row of [
   ["تواصل مع الدعم وتابع الردود من صفحة رسائلك.","Contact support and follow replies in your messages.","Contacta con soporte y consulta las respuestas en tus mensajes.","Kontaktiere den Support und verfolge Antworten in deinen Nachrichten.","Destekle iletişime geç ve yanıtları mesajlarından takip et."],
   ["إجابات سريعة","Quick answers","Respuestas rápidas","Schnelle Antworten","Hızlı yanıtlar"],
+  ["لماذا لا يفتح رابط النموذج؟","Why won't the form link open?","¿Por qué no se abre el enlace del formulario?","Warum öffnet sich der Formularlink nicht?","Form bağlantısı neden açılmıyor?"],
+  ["لماذا لا أستطيع تسجيل الدخول؟","Why can't I sign in?","¿Por qué no puedo iniciar sesión?","Warum kann ich mich nicht anmelden?","Neden giriş yapamıyorum?"],
   ["إذا تعذّر فتح النموذج، تأكد أنه منشور وأن استقبال الردود مفتوح.","If a form won't open, check that it is published and accepting responses.","Si un formulario no se abre, comprueba que esté publicado y acepte respuestas.","Wenn sich ein Formular nicht öffnet, prüfe, ob es veröffentlicht ist und Antworten annimmt.","Form açılmıyorsa yayımlandığını ve yanıt kabul ettiğini kontrol et."],
   ["إذا تعذّر الدخول بعد التسجيل، تحقق من رابط تأكيد البريد.","If you cannot sign in after registering, check your email confirmation link.","Si no puedes iniciar sesión tras registrarte, revisa el enlace de confirmación.","Wenn die Anmeldung nach der Registrierung scheitert, prüfe den E-Mail-Bestätigungslink.","Kayıttan sonra giriş yapamıyorsan e-posta doğrulama bağlantısını kontrol et."],
   ["ملاحظة","Feedback","Comentario","Feedback","Geri bildirim"],

@@ -228,12 +228,15 @@ function showWorkspaceTab(tab) {
     if (item === tab) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   }
-  $('#workspacePageTitle').textContent = tab.dataset.label;
+  const heading = $('#workspacePageTitle');
+  heading.textContent = tab.dataset.label;
+  heading.tabIndex = -1;
   $('.app-head .search').classList.toggle('hidden', tab.dataset.tab === 'support');
   $('#workspaceWelcome').hidden = tab.dataset.tab !== 'forms';
   $('.sidebar').classList.remove('navigation-open');
   navigationToggle.setAttribute('aria-expanded', String(!mobileNavigation.matches && !$('#appView').classList.contains('workspace-compact')));
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  if (document.activeElement !== document.body && !document.querySelector('dialog[open]')) heading.focus({ preventScroll: true });
   Promise.resolve(views[tab.dataset.tab]()).catch(reportDatabaseError);
 }
 
@@ -828,7 +831,6 @@ function renderDashboard(filter = '') {
             ${metrics.map(([label, value]) => `<div><dt>${translate(label)}</dt><dd>${count.format(value)}</dd></div>`).join('')}
           </dl>
           <header><h3 dir="auto">${escapeHtml(form.title)}</h3><span class="form-state ${form.published && !closed ? 'is-open' : ''}">${translate(state)}</span></header>
-          ${form.cover_image && coverFormat.test(form.cover_image) ? `<img class="form-card-cover" src="${escapeHtml(form.cover_image)}" alt="" loading="lazy">` : ''}
           <p>${translate('آخر تعديل')} <time datetime="${escapeHtml(form.updated_at)}">${formatWorkspaceDate(form.updated_at)}</time></p>
           ${canInWorkspace('responses') && responses ? `<label class="form-response-share">${translate('حصة النموذج من الردود')}
             <progress max="${responses}" value="${form.responses ?? 0}"></progress></label>` : ''}
@@ -1373,9 +1375,29 @@ $('#resetTheme').addEventListener('click', () => {
   markBuilderDirty();
 });
 
-function openBuilder(id = null, title = null, template = null, duplicate = null, draft = null) {
+async function ensureFormCover(form) {
+  if (Object.hasOwn(form, 'cover_image')) return true;
+  try {
+    const { data, error } = await backend.from('forma_forms').select('cover_image').eq('id', form.id).single();
+    if (error && !isMissingFormColumn(error, 'cover_image')) throw error;
+    form.cover_image = data?.cover_image ?? null;
+    return true;
+  } catch (error) {
+    reportDatabaseError(error);
+    return false;
+  }
+}
+
+let builderOpenRequest = 0;
+async function openBuilder(id = null, title = null, template = null, duplicate = null, draft = null) {
   if (!canInWorkspace(id ? 'edit' : 'create')) return;
   const savedForm = draft ?? duplicate ?? cloudForms.find(form => form.id === id);
+  const request = ++builderOpenRequest;
+  if (savedForm?.id) {
+    const owner = workspaceOwner();
+    if (!await ensureFormCover(savedForm) || request !== builderOpenRequest
+        || !account || owner !== workspaceOwner() || !canInWorkspace(id ? 'edit' : 'create')) return;
+  }
   editing = id;
   builderDirty = false;
   setBuilderSaveStatus(id ? 'saved' : 'unsaved');
@@ -1631,10 +1653,18 @@ function reportDatabaseError(error) {
 
 async function loadForms() {
   const ownerId = workspaceOwner();
-  const { data, error } = await backend.from('forma_forms')
-    .select('*,forma_responses(count)')
-    .eq('owner_id', ownerId).order('updated_at', { ascending: false });
+  const baseColumns = 'id,title,welcome,description,questions,published,updated_at,forma_responses(count)';
+  let optional = ['archived_at', 'closes_at', 'allow_multiple_responses', 'theme'];
+  let result;
+  for (let attempt = 0; attempt <= 4; attempt++) {
+    result = await backend.from('forma_forms').select([baseColumns, ...optional].join(','))
+      .eq('owner_id', ownerId).order('updated_at', { ascending: false });
+    const missing = optional.find(column => isMissingFormColumn(result.error, column));
+    if (!missing) break;
+    optional = optional.filter(column => column !== missing);
+  }
   if (ownerId !== workspaceOwner()) return;
+  const { data, error } = result;
   if (error) return reportDatabaseError(error);
   cloudForms = data.map(form => ({
     ...form,
@@ -1667,17 +1697,43 @@ const shareFormDialog = $('#shareFormDialog');
 const shareLink = $('#shareFormLink');
 const shareStatus = $('#shareFormStatus');
 
-function showFormShare(form, justPublished = false) {
+let qrLibrary;
+function loadQrLibrary() {
+  if (window.qrcode) return Promise.resolve(window.qrcode);
+  qrLibrary ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'qrcode.js?v=1.4.4';
+    script.onload = () => typeof window.qrcode === 'function' ? resolve(window.qrcode) : reject(new Error('QR unavailable'));
+    script.onerror = reject;
+    document.head.append(script);
+  }).catch(error => { qrLibrary = null; throw error; });
+  return qrLibrary;
+}
+
+async function showFormShare(form, justPublished = false) {
   $('#shareFormHeading').textContent = translate(justPublished
     ? 'تم نشر النموذج وأصبح جاهزاً للمشاركة' : 'مشاركة النموذج');
   $('#shareFormName').textContent = form.title;
   shareLink.value = publishedFormLink(form.id);
   shareStatus.textContent = '';
 
-  const qr = qrcode(0, 'M');
-  qr.addData(shareLink.value);
-  qr.make();
   const canvas = $('#shareFormQr');
+  canvas.hidden = true;
+  const url = shareLink.value;
+  shareFormDialog.showModal();
+  let qr;
+  try {
+    const factory = await loadQrLibrary();
+    if (!shareFormDialog.open || shareLink.value !== url) return;
+    qr = factory(0, 'M');
+    qr.addData(url);
+    qr.make();
+  } catch {
+    if (shareFormDialog.open && shareLink.value === url && !shareStatus.textContent) {
+      shareStatus.textContent = translate('تعذّر عرض رمز QR.');
+    }
+    return;
+  }
   canvas.setAttribute('aria-label', translate('رمز QR للنموذج'));
   const scale = 6;
   const margin = 4;
@@ -1694,7 +1750,7 @@ function showFormShare(form, justPublished = false) {
       }
     }
   }
-  shareFormDialog.showModal();
+  canvas.hidden = false;
 }
 
 async function copyShareLink() {
@@ -1751,8 +1807,14 @@ async function openSharedForm(id) {
     optional = optional.filter(column => column !== missing);
   }
   const { data, error } = result;
-  if (error || !data || (data.closes_at && new Date(data.closes_at) <= new Date())) {
-    showSharedFormUnavailable();
+  if (error || !data) {
+    const closed = !error && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
+      ? (await backend.rpc('forma_public_form_closed', { form_uuid: id })).data === true : false;
+    showSharedFormUnavailable(closed ? 'هذا النموذج مغلق أمام الردود.' : undefined);
+    return;
+  }
+  if (data.closes_at && new Date(data.closes_at) <= new Date()) {
+    showSharedFormUnavailable('هذا النموذج مغلق أمام الردود.');
     return;
   }
   sharedForm = { ...data, desc: data.description };
@@ -1764,15 +1826,21 @@ async function openSharedForm(id) {
   preview();
 }
 
-function showSharedFormUnavailable() {
+function showSharedFormUnavailable(reason = 'هذا النموذج غير متاح.') {
   const message = document.createElement('p');
   message.setAttribute('role', 'status');
-  message.textContent = translate('هذا النموذج غير متاح.');
+  message.textContent = translate(typeof reason === 'string' ? reason : 'هذا النموذج غير متاح.');
   $('#sharedFormContent').replaceChildren(message);
 }
 
-function preview(id = null, template = null) {
+let previewOpenRequest = 0;
+async function preview(id = null, template = null) {
   const saved = id && cloudForms.find(form => form.id === id);
+  const request = ++previewOpenRequest;
+  if (saved) {
+    const owner = workspaceOwner();
+    if (!await ensureFormCover(saved) || request !== previewOpenRequest || !account || owner !== workspaceOwner()) return;
+  }
   const form = sharedForm || saved || template || {
     title: $('#formTitle').value,
     welcome: $('#welcomeTitle').value,
@@ -2347,7 +2415,7 @@ async function showResponses() {
   </div><div data-response-results></div>`;
   const pages = new Map();
   const selection = new Set();
-  const canDelete = !teamWorkspace;
+  const canDelete = canInWorkspace('delete');
   const results = $('[data-response-results]', list);
   const render = () => {
     const query = $('[data-response-search]', list).value.trim().toLocaleLowerCase(locale);
@@ -2414,7 +2482,7 @@ async function showResponses() {
   });
   list.addEventListener('click', event => {
     const remove = event.target.closest('[data-delete-responses]');
-    if (remove && !remove.disabled && canDelete && !teamWorkspace && ownerId === workspaceOwner()) {
+    if (remove && !remove.disabled && canDelete && canInWorkspace('delete') && ownerId === workspaceOwner()) {
       const group = groups.get(remove.closest('[data-response-group]').dataset.responseGroup);
       confirmResponseDeletion(group.responses.filter(response => selection.has(response.id)).map(response => response.id));
       return;

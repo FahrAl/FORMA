@@ -561,6 +561,12 @@ for (const row of [
   ["حسب الجهاز","System","Sistema","System","Sistem"],
 ]) translations.set(row[0], row);
 
+for (const row of [
+  ["هذا النموذج مغلق أمام الردود.","This form is closed to responses.","Este formulario está cerrado.","Dieses Formular nimmt keine Antworten mehr an.","Bu form yanıtlara kapalı."],
+  ["تعذّر عرض رمز QR.","Could not display the QR code.","No se pudo mostrar el código QR.","Der QR-Code konnte nicht angezeigt werden.","QR kodu görüntülenemedi."],
+  ["عند إيقاف هذا الخيار، يُطبّق حد الرد الواحد على المتصفح المستخدم.","Turning this off limits submissions to one per browser.","Al desactivar esta opción se admite un envío por navegador.","Bei deaktivierter Option ist eine Antwort pro Browser möglich.","Bu seçenek kapalıyken tarayıcı başına bir yanıt kabul edilir."],
+]) translations.set(row[0], row);
+
 let savedLocale;
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';
@@ -570,6 +576,7 @@ function translate(text) {
 }
 
 document.documentElement.lang = locale;
+document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
 
 const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
   acceptNode(node) {

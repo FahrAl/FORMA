@@ -624,6 +624,10 @@ for (const [key, ...values] of [
   ['المالك', 'Owner', 'Propietario', 'Inhaber', 'Sahip'],
   ['عضو الفريق', 'Team member', 'Miembro del equipo', 'Teammitglied', 'Ekip üyesi'],
   ['استهلاك الردود', 'Response usage', 'Uso de respuestas', 'Antwortkontingent', 'Yanıt kullanımı'],
+  ['الحساب', 'Account', 'Cuenta', 'Konto', 'Hesap'],
+  ['الباقة الحالية', 'Current plan', 'Plan actual', 'Aktueller Tarif', 'Mevcut plan'],
+  ['{used} من {total} رد', '{used} of {total} responses', '{used} de {total} respuestas', '{used} von {total} Antworten', '{used} / {total} yanıt'],
+  ['{used} رد · بلا حد', '{used} responses · unlimited', '{used} respuestas · ilimitado', '{used} Antworten · unbegrenzt', '{used} yanıt · sınırsız'],
 ]) {
   if (!translations.has(key)) translations.set(key, [key, ...values]);
 }

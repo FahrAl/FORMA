@@ -1903,7 +1903,9 @@ function updateSidebar() {
     const count = cloudForms.reduce((sum, form) => sum + form.responses, 0);
     const format = new Intl.NumberFormat(locale);
     $('#sidebarPlanName').textContent = translate(subscriptionPlans.find(item => item.key === plan).name);
-    $('#sidebarUsage').textContent = plan === 'basic' ? format.format(count) + ' / ' + format.format(500) : format.format(count) + ' / ∞';
+    $('#sidebarUsage').textContent = plan === 'basic'
+      ? translate('{used} من {total} رد').replace('{used}', format.format(count)).replace('{total}', format.format(500))
+      : translate('{used} رد · بلا حد').replace('{used}', format.format(count));
     const progress = $('progress', card);
     progress.hidden = plan !== 'basic';
     progress.value = count;

@@ -483,6 +483,35 @@ for (const row of [
   ["غير متاح","Not included","No incluido","Nicht enthalten","Dahil değil"],
 ]) translations.set(row[0], row);
 
+for (const row of [
+  ["تواصل مع الدعم وتابع الردود من صفحة رسائلك.","Contact support and follow replies in your messages.","Contacta con soporte y consulta las respuestas en tus mensajes.","Kontaktiere den Support und verfolge Antworten in deinen Nachrichten.","Destekle iletişime geç ve yanıtları mesajlarından takip et."],
+  ["إجابات سريعة","Quick answers","Respuestas rápidas","Schnelle Antworten","Hızlı yanıtlar"],
+  ["إذا تعذّر فتح النموذج، تأكد أنه منشور وأن استقبال الردود مفتوح.","If a form won't open, check that it is published and accepting responses.","Si un formulario no se abre, comprueba que esté publicado y acepte respuestas.","Wenn sich ein Formular nicht öffnet, prüfe, ob es veröffentlicht ist und Antworten annimmt.","Form açılmıyorsa yayımlandığını ve yanıt kabul ettiğini kontrol et."],
+  ["إذا تعذّر الدخول بعد التسجيل، تحقق من رابط تأكيد البريد.","If you cannot sign in after registering, check your email confirmation link.","Si no puedes iniciar sesión tras registrarte, revisa el enlace de confirmación.","Wenn die Anmeldung nach der Registrierung scheitert, prüfe den E-Mail-Bestätigungslink.","Kayıttan sonra giriş yapamıyorsan e-posta doğrulama bağlantısını kontrol et."],
+  ["ملاحظة","Feedback","Comentario","Feedback","Geri bildirim"],
+  ["اقتراح","Suggestion","Sugerencia","Vorschlag","Öneri"],
+  ["مشكلة في الدفع","Payment issue","Problema de pago","Zahlungsproblem","Ödeme sorunu"],
+  ["الموضوع","Subject","Asunto","Betreff","Konu"],
+  ["النموذج المتعلق (اختياري)","Related form (optional)","Formulario relacionado (opcional)","Zugehöriges Formular (optional)","İlgili form (isteğe bağlı)"],
+  ["ماذا حدث؟ وماذا توقعت أن يحدث؟","What happened, and what did you expect?","¿Qué pasó y qué esperabas que ocurriera?","Was ist passiert und was hast du erwartet?","Ne oldu ve ne olmasını bekliyordun?"],
+  ["تجنّب كتابة كلمات المرور أو البيانات الحساسة.","Avoid including passwords or sensitive data.","Evita incluir contraseñas o datos sensibles.","Gib keine Passwörter oder sensiblen Daten an.","Parola veya hassas veri paylaşma."],
+  ["أرفق لقطة شاشة (اختياري)","Attach a screenshot (optional)","Adjuntar una captura (opcional)","Screenshot anhängen (optional)","Ekran görüntüsü ekle (isteğe bağlı)"],
+  ["اختر صورة PNG أو JPG أو WebP لا تتجاوز 512 كيلوبايت.","Choose a PNG, JPG, or WebP image up to 512 KB.","Elige una imagen PNG, JPG o WebP de hasta 512 KB.","Wähle ein PNG-, JPG- oder WebP-Bild bis 512 KB.","En fazla 512 KB boyutunda PNG, JPG veya WebP seç."],
+  ["أضف ردًا","Add a reply","Añadir respuesta","Antwort hinzufügen","Yanıt ekle"],
+  ["العميل","Customer","Cliente","Kunde","Müşteri"],
+  ["قيد المراجعة","Under review","En revisión","In Prüfung","İncelemede"],
+  ["مغلقة","Closed","Cerrada","Geschlossen","Kapalı"],
+  ["إغلاق التذكرة","Close ticket","Cerrar ticket","Ticket schließen","Talebi kapat"],
+  ["تأكيد إغلاق التذكرة","Confirm ticket closure","Confirmar cierre","Schließung bestätigen","Kapatmayı onayla"],
+  ["تم إغلاق التذكرة.","Ticket closed.","Ticket cerrado.","Ticket geschlossen.","Talep kapatıldı."],
+  ["تم إرسال الرد.","Reply sent.","Respuesta enviada.","Antwort gesendet.","Yanıt gönderildi."],
+  ["تنزيل لقطة الشاشة","Download screenshot","Descargar captura","Screenshot herunterladen","Ekran görüntüsünü indir"],
+  ["معرّف النموذج","Form ID","ID del formulario","Formular-ID","Form kimliği"],
+  ["تعذّر إكمال الإجراء.","Could not complete the action.","No se pudo completar la acción.","Die Aktion konnte nicht abgeschlossen werden.","İşlem tamamlanamadı."],
+  ["تحتاج محادثات الدعم إلى تحديث قاعدة البيانات.","Support conversations require a database update.","Las conversaciones de soporte requieren actualizar la base de datos.","Support-Unterhaltungen erfordern ein Datenbank-Update.","Destek konuşmaları için veritabanı güncellemesi gerekiyor."],
+  ["لا توجد رسائل بعد. إذا واجهت مشكلة اكتب لنا.","No messages yet. Write to us if you need help.","Aún no hay mensajes. Escríbenos si necesitas ayuda.","Noch keine Nachrichten. Melde dich, wenn du Hilfe brauchst.","Henüz mesaj yok. Yardıma ihtiyacın olursa bize yaz."],
+]) translations.set(row[0], row);
+
 let savedLocale;
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';

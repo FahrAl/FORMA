@@ -218,6 +218,7 @@ function showWorkspaceTab(tab) {
     else item.removeAttribute('aria-current');
   }
   $('#workspacePageTitle').textContent = tab.dataset.label;
+  $('.app-head .search').classList.toggle('hidden', tab.dataset.tab === 'support');
   $('#workspaceWelcome').hidden = tab.dataset.tab !== 'forms';
   $('.sidebar').classList.remove('navigation-open');
   navigationToggle.setAttribute('aria-expanded', String(!mobileNavigation.matches && !$('#appView').classList.contains('workspace-compact')));
@@ -352,83 +353,219 @@ $('#dashboard').addEventListener('click', event => {
   if (event.target.closest('[data-refresh-platform]')) showPlatformDashboard().catch(reportDatabaseError);
 });
 
-const supportCategories = { support: 'دعم فني', feedback: 'ملاحظة أو اقتراح' };
+const supportCategories = { support: 'دعم فني', feedback: 'ملاحظة', idea: 'اقتراح', billing: 'مشكلة في الدفع' };
+const supportImageTypes = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+const supportColumns = 'id,category,message,created_at,subject,related_form_id,screenshot_type,closed_at,customer_read_at,forma_support_replies(id,body,created_at,author_role)';
+const legacySupportColumns = 'id,category,message,created_at,forma_support_replies(id,body,created_at)';
+const missingSupportSchema = error => ['42703', 'PGRST204', 'PGRST202'].includes(error?.code);
+const supportDateFormat = () => new Intl.DateTimeFormat(locale, {
+  day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', calendar: 'gregory', timeZone: 'Asia/Riyadh',
+});
+
+function supportReplyForm(id, staff = false) {
+  return `<form class="support-form support-reply-form" data-support-reply-form="${escapeHtml(id)}">
+    <label>${translate(staff ? 'اكتب ردًا للعميل' : 'أضف ردًا')}
+      <textarea name="reply" rows="3" maxlength="3000" required></textarea></label>
+    <button class="btn primary" type="submit">${translate('إرسال الرد')}</button>
+    <p class="support-status" role="status"></p>
+  </form>`;
+}
 
 function showSupport() {
   if (platformAccess) return;
   $('#dashboard').innerHTML = `
     <section class="support-view">
-      <h2>${translate('الدعم والملاحظات')}</h2>
+      <p class="support-intro">${translate('تواصل مع الدعم وتابع الردود من صفحة رسائلك.')}</p>
+      <details class="support-quick"><summary>${translate('إجابات سريعة')}</summary>
+        <p>${translate('إذا تعذّر فتح النموذج، تأكد أنه منشور وأن استقبال الردود مفتوح.')}</p>
+        <p>${translate('إذا تعذّر الدخول بعد التسجيل، تحقق من رابط تأكيد البريد.')}</p>
+      </details>
+      <div class="support-layout">
       <form id="supportForm" class="settings-card support-form">
-        <label>${translate('نوع الرسالة')}<select name="category">
-          ${Object.entries(supportCategories).map(([type, label]) => `<option value="${type}">${translate(label)}</option>`).join('')}
-        </select></label>
-        <label>${translate('رسالتك')}<textarea name="message" required maxlength="3000" rows="6"></textarea></label>
-        <button type="submit" class="btn primary">${translate('إرسال الرسالة')}</button>
+        <fieldset class="support-categories"><legend>${translate('نوع الرسالة')}</legend>
+          ${Object.entries(supportCategories).map(([type, label], index) => `<label><input type="radio" name="category" value="${type}" ${index === 0 ? 'checked' : ''}> ${translate(label)}</label>`).join('')}
+        </fieldset>
+        <label>${translate('الموضوع')}<input name="subject" maxlength="120" required></label>
+        <label>${translate('النموذج المتعلق (اختياري)')}<select name="relatedForm"><option value="">—</option></select></label>
+        <label>${translate('رسالتك')}<textarea name="message" required maxlength="1000" rows="6" aria-describedby="supportCount supportPrivacy"
+          placeholder="${translate('ماذا حدث؟ وماذا توقعت أن يحدث؟')}"></textarea></label>
+        <div class="support-message-meta"><small id="supportPrivacy">${translate('تجنّب كتابة كلمات المرور أو البيانات الحساسة.')}</small><output id="supportCount" dir="ltr">0 / 1000</output></div>
+        <label>${translate('أرفق لقطة شاشة (اختياري)')}<input name="screenshot" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <p class="support-field-error" role="alert"></p>
+        <button type="submit" class="btn primary" disabled>${translate('إرسال الرسالة')}</button>
         <p class="support-status" role="status"></p>
       </form>
       <section class="settings-card support-history">
         <h3>${translate('رسائلي وردود الدعم')}</h3>
         <div id="supportHistory"></div>
       </section>
+      </div>
     </section>`;
+  const form = $('#supportForm');
+  form.addEventListener('input', () => syncSupportForm(form));
+  form.addEventListener('change', () => syncSupportForm(form));
+  backend.from('forma_forms').select('id,title').eq('owner_id', account.id).order('title').then(({ data }) => {
+    if (!form.isConnected || !data?.length) return;
+    form.elements.relatedForm.append(...data.map(item => new Option(item.title, item.id)));
+  });
   loadSupportHistory().catch(reportDatabaseError);
 }
 
-const supportDateFormat = () => new Intl.DateTimeFormat(locale, {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh',
-});
+function syncSupportForm(form) {
+  const { subject, message, screenshot } = form.elements;
+  const file = screenshot.files[0];
+  const invalidFile = file && (!supportImageTypes[file.type] || !file.size || file.size > 512 * 1024);
+  screenshot.setAttribute('aria-invalid', String(Boolean(invalidFile)));
+  $('.support-field-error', form).textContent = invalidFile ? translate('اختر صورة PNG أو JPG أو WebP لا تتجاوز 512 كيلوبايت.') : '';
+  $('#supportCount', form).textContent = `${message.value.length} / 1000`;
+  $('button[type="submit"]', form).disabled = Boolean(form.dataset.sending || invalidFile || !subject.value.trim() || !message.value.trim());
+}
 
 function renderSupportReplies(replies) {
   const date = supportDateFormat();
   return [...replies].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
-    .map(reply => `<article class="support-reply">
-      <header><strong>${translate('رد إدارة FORMA')}</strong><time>${date.format(new Date(reply.created_at))}</time></header>
+    .map(reply => `<article class="support-reply ${reply.author_role === 'customer' ? 'support-customer-message' : ''}">
+      <header><strong>${translate(reply.author_role === 'customer' ? 'العميل' : 'رد إدارة FORMA')}</strong><time dir="auto">${date.format(new Date(reply.created_at))}</time></header>
       <p dir="auto">${escapeHtml(reply.body)}</p>
     </article>`).join('');
 }
 
-async function loadSupportHistory(page = 0) {
+function renderSupportTicket(ticket, staff = false, enhanced = true, open = false) {
+  const replies = ticket.forma_support_replies ?? [];
+  const ordered = [...replies].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+  const latestStaff = ordered.findLast(reply => reply.author_role !== 'customer');
+  const unread = !staff && enhanced && latestStaff && (!ticket.customer_read_at || latestStaff.created_at > ticket.customer_read_at);
+  const replied = ordered.length && ordered.at(-1).author_role !== 'customer';
+  const state = ticket.closed_at ? 'مغلقة' : replied ? 'تم الرد' : 'قيد المراجعة';
+  const id = escapeHtml(ticket.id);
+  const category = translate(supportCategories[ticket.category] ?? supportCategories.support);
+  const date = supportDateFormat().format(new Date(ticket.created_at));
+  return `<details class="support-message support-ticket" data-ticket-id="${id}" ${open ? 'open' : ''}
+      ${unread ? `data-unread-until="${escapeHtml(latestStaff.created_at)}"` : ''}>
+    <summary>
+      <span class="support-ticket-title"><strong dir="auto">${escapeHtml(ticket.subject || category)}</strong>
+        <span class="support-ticket-meta"><bdi>#${id.slice(0, 8)}</bdi><time dir="auto">${date}</time></span>
+      </span>
+      <span class="status-badge support-ticket-state ${replied && !ticket.closed_at ? 'is-verified' : ''} ${unread ? 'is-unread' : ''}">${translate(state)}</span>
+      <span class="support-ticket-chevron" aria-hidden="true"></span>
+      <span class="inbox-preview" dir="auto">${escapeHtml(ticket.message.slice(0, 120))}</span>
+    </summary>
+    ${staff ? `<p><bdi>${escapeHtml(ticket.sender_email)}</bdi> · ${category}</p>` : ''}
+    <div class="support-thread">
+      <article class="support-reply support-customer-message"><header><strong>${translate('العميل')}</strong><time dir="auto">${date}</time></header>
+        <p dir="auto">${escapeHtml(ticket.message)}</p>
+        ${ticket.screenshot_type ? `<button class="btn soft" type="button" data-ticket-image="${id}">${translate('تنزيل لقطة الشاشة')}</button>` : ''}
+        ${ticket.related_form_id ? `<small>${translate('معرّف النموذج')} <bdi>${escapeHtml(ticket.related_form_id)}</bdi></small>` : ''}
+      </article>
+      ${renderSupportReplies(ordered)}
+    </div>
+    ${!ticket.closed_at && (staff || enhanced) ? supportReplyForm(ticket.id, staff) : ''}
+    <div class="support-ticket-actions">
+      ${enhanced && !ticket.closed_at ? `<button type="button" class="btn soft" data-close-ticket="${id}">${translate('إغلاق التذكرة')}</button>` : ''}
+      ${staff && !ticket.read_at ? `<button type="button" class="btn soft" data-support-read="${id}">${translate('تحديد كمقروءة')}</button>` : ''}
+      ${staff ? `<span class="support-read-state status-badge ${ticket.read_at ? '' : 'is-unread'}">${translate(ticket.read_at ? 'مقروءة' : 'جديدة')}</span>` : ''}
+    </div>
+  </details>`;
+}
+
+async function loadSupportHistory(page = 0, openId = null) {
   const history = $('#supportHistory');
   if (!history || platformAccess) return;
   history.setAttribute('aria-busy', 'true');
   const pageSize = 20;
-  const { data, error } = await backend.from('forma_support_messages')
-    .select('id,category,message,created_at,forma_support_replies(id,body,created_at)')
+  history.dataset.page = page;
+  const readPage = columns => backend.from('forma_support_messages')
+    .select(columns)
     .eq('sender_id', account.id)
     .order('created_at', { ascending: false }).order('id', { ascending: false })
     .range(page * pageSize, (page + 1) * pageSize);
-  if (!history.isConnected) return;
+  let enhanced = true;
+  let result = await readPage(supportColumns);
+  if (missingSupportSchema(result.error)) {
+    enhanced = false;
+    result = await readPage(legacySupportColumns);
+  }
+  if (!history.isConnected || Number(history.dataset.page) !== page) return;
+  const { data, error } = result;
   history.removeAttribute('aria-busy');
   if (error) {
     history.textContent = translate('تعذّر تحميل رسائل الدعم.');
     return;
   }
-  const date = supportDateFormat();
-  history.innerHTML = data.slice(0, pageSize).map(message => `
-    <details class="support-message">
-      <summary><strong>${translate(supportCategories[message.category])}</strong>
-      <time>${date.format(new Date(message.created_at))}</time>
-      <span>${translate(message.forma_support_replies.length ? 'تم الرد' : 'بانتظار رد الدعم')}</span></summary>
-      <p dir="auto">${escapeHtml(message.message)}</p>
-      <div class="support-thread">${renderSupportReplies(message.forma_support_replies)}</div>
-    </details>`).join('') + (data.length ? '' : `<p>${translate('لا توجد رسائل هنا.')}</p>`) + `
+  history.innerHTML = data.slice(0, pageSize).map(ticket => renderSupportTicket(ticket, false, enhanced, ticket.id === openId)).join('')
+    + (data.length ? '' : `<p class="support-empty">${translate('لا توجد رسائل بعد. إذا واجهت مشكلة اكتب لنا.')}</p>`) + `
     <div class="support-pagination">
       ${page > 0 ? `<button class="btn soft" data-support-history-page="${page - 1}">${translate('السابق')}</button>` : ''}
       ${data.length > pageSize ? `<button class="btn soft" data-support-history-page="${page + 1}">${translate('التالي')}</button>` : ''}
     </div>`;
 }
 
+$('#dashboard').addEventListener('toggle', async event => {
+  const ticket = event.target;
+  if (!ticket.matches?.('[data-unread-until]') || !ticket.open || platformAccess) return;
+  const { data, error } = await backend.rpc('forma_support_mark_customer_read', {
+    ticket_id: ticket.dataset.ticketId, seen_until: ticket.dataset.unreadUntil,
+  });
+  if (!error && data) {
+    delete ticket.dataset.unreadUntil;
+    $('.support-ticket-state', ticket).classList.remove('is-unread');
+  }
+}, true);
+
 $('#dashboard').addEventListener('click', event => {
   const button = event.target.closest('[data-support-history-page]');
   if (button) loadSupportHistory(Number(button.dataset.supportHistoryPage)).catch(reportDatabaseError);
+});
+
+$('#dashboard').addEventListener('click', async event => {
+  const button = event.target.closest('[data-close-ticket],[data-ticket-image]');
+  if (!button || button.disabled) return;
+  const ticket = button.closest('[data-ticket-id]');
+  const id = ticket.dataset.ticketId;
+  if (button.hasAttribute('data-close-ticket') && button.dataset.confirm !== 'true') {
+    button.dataset.confirm = 'true';
+    button.textContent = translate('تأكيد إغلاق التذكرة');
+    return;
+  }
+  button.disabled = true;
+  try {
+    if (button.hasAttribute('data-ticket-image')) {
+      const { data, error } = await backend.from('forma_support_messages')
+        .select('screenshot_base64,screenshot_type').eq('id', id).single();
+      if (error) throw error;
+      const extension = supportImageTypes[data.screenshot_type];
+      if (!extension || !data.screenshot_base64) throw new Error('Screenshot unavailable');
+      const bytes = Uint8Array.from(atob(data.screenshot_base64), char => char.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `forma-support-${id.slice(0, 8)}.${extension}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+    const { data, error } = await backend.rpc('forma_support_close', { ticket_id: id });
+    if (error) throw error;
+    if (!data) throw new Error('Ticket unavailable');
+    const badge = $('.support-ticket-state', ticket);
+    badge.textContent = translate('مغلقة');
+    badge.classList.remove('is-verified');
+    $('summary', ticket).focus();
+    $('.support-reply-form', ticket)?.remove();
+    button.remove();
+    toast(translate('تم إغلاق التذكرة.'));
+  } catch (error) {
+    console.error(error);
+    toast(translate('تعذّر إكمال الإجراء.'));
+  } finally {
+    button.disabled = false;
+  }
 });
 
 $('#dashboard').addEventListener('submit', async event => {
   const form = event.target;
   if (!form.matches('[data-support-reply-form]')) return;
   event.preventDefault();
-  if (!platformAccess) return;
   const field = form.elements.reply;
   const button = $('button[type="submit"]', form);
   const status = $('.support-status', form);
@@ -445,15 +582,21 @@ $('#dashboard').addEventListener('submit', async event => {
   status.dataset.state = 'pending';
   status.textContent = translate('جارٍ إرسال الرسالة…');
   try {
+    const ticketId = form.dataset.supportReplyForm;
     const { data, error } = await backend.from('forma_support_replies')
-      .insert({ message_id: form.dataset.supportReplyForm, body })
+      .insert({ message_id: ticketId, body })
       .select('id,body,created_at').single();
     if (error) throw error;
     const card = form.closest('.support-message');
-    $('.support-thread', card).insertAdjacentHTML('beforeend', renderSupportReplies([data]));
+    $('.support-thread', card).insertAdjacentHTML('beforeend', renderSupportReplies([{ ...data, author_role: platformAccess ? 'support' : 'customer' }]));
+    const badge = $('.support-ticket-state', card);
+    if (badge) {
+      badge.textContent = translate(platformAccess ? 'تم الرد' : 'قيد المراجعة');
+      badge.classList.toggle('is-verified', platformAccess);
+    }
     if (field.value.trim() === body) field.value = '';
     status.dataset.state = 'success';
-    status.textContent = translate('تم إرسال الرد إلى حساب العميل.');
+    status.textContent = translate(platformAccess ? 'تم إرسال الرد إلى حساب العميل.' : 'تم إرسال الرد.');
   } catch (error) {
     console.error(error);
     status.dataset.state = 'error';
@@ -470,33 +613,43 @@ $('#dashboard').addEventListener('submit', async event => {
   if (platformAccess) return;
   const button = $('button[type="submit"]', form);
   if (button.disabled) return;
+  const subject = form.elements.subject.value.trim();
   const message = form.elements.message.value.trim();
   const status = $('.support-status', form);
-  if (!message) {
+  if (!message || !subject) {
     status.dataset.state = 'error';
     status.textContent = translate('اكتب رسالتك قبل الإرسال.');
-    form.elements.message.focus();
+    (subject ? form.elements.message : form.elements.subject).focus();
     return;
   }
   button.disabled = true;
+  form.dataset.sending = 'true';
   status.dataset.state = 'pending';
   status.textContent = translate('جارٍ إرسال الرسالة…');
   try {
+    const file = form.elements.screenshot.files[0];
+    const screenshot = file ? await readAttachment(file) : null;
     const { error } = await backend.from('forma_support_messages').insert({
       category: form.elements.category.value,
+      subject,
       message,
+      related_form_id: form.elements.relatedForm.value || null,
+      screenshot_base64: screenshot?.base64 ?? null,
+      screenshot_type: screenshot?.type ?? null,
     });
     if (error) throw error;
-    if (form.elements.message.value.trim() === message) form.elements.message.value = '';
+    if (form.isConnected) form.reset();
     status.dataset.state = 'success';
     status.textContent = translate('وصلت رسالتك إلى إدارة FORMA.');
-    loadSupportHistory().catch(reportDatabaseError);
+    if (form.isConnected) loadSupportHistory().catch(reportDatabaseError);
   } catch (error) {
     console.error(error);
     status.dataset.state = 'error';
-    status.textContent = translate('تعذّر إرسال الرسالة. حاول مرة أخرى.');
+    status.textContent = translate(missingSupportSchema(error)
+      ? 'تحتاج محادثات الدعم إلى تحديث قاعدة البيانات.' : 'تعذّر إرسال الرسالة. حاول مرة أخرى.');
   } finally {
-    button.disabled = false;
+    delete form.dataset.sending;
+    if (form.isConnected) syncSupportForm(form);
   }
 });
 
@@ -548,34 +701,23 @@ async function loadSupportInbox(inbox, page) {
   list.setAttribute('aria-busy', 'true');
   for (const button of list.querySelectorAll('button')) button.disabled = true;
   try {
-    let query = backend.from('forma_support_messages')
-      .select('id,sender_email,category,message,created_at,read_at,forma_support_replies(id,body,created_at)');
-    if (category) query = query.eq('category', category);
-    const { data, error } = await query
-      .order('created_at', { ascending: false }).order('id', { ascending: false })
-      .range(page * pageSize, (page + 1) * pageSize);
+    const readPage = columns => {
+      let query = backend.from('forma_support_messages').select(`sender_email,read_at,${columns}`);
+      if (category) query = query.eq('category', category);
+      return query.order('created_at', { ascending: false }).order('id', { ascending: false })
+        .range(page * pageSize, (page + 1) * pageSize);
+    };
+    let enhanced = true;
+    let result = await readPage(supportColumns);
+    if (missingSupportSchema(result.error)) {
+      enhanced = false;
+      result = await readPage(legacySupportColumns);
+    }
+    const { data, error } = result;
     if (!list.isConnected || list.dataset.requestId !== requestId) return;
     if (error) throw error;
-    const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' });
-    list.innerHTML = data.slice(0, pageSize).map(message => `
-      <details class="support-message">
-        <summary><strong>${translate(supportCategories[message.category])}</strong>
-          <bdi>${escapeHtml(message.sender_email)}</bdi>
-          <time>${date.format(new Date(message.created_at))}</time>
-          <span class="support-read-state status-badge ${message.read_at ? '' : 'is-unread'}">${translate(message.read_at ? 'مقروءة' : 'جديدة')}</span>
-          <span class="inbox-preview" dir="auto">${escapeHtml(message.message.slice(0, 120))}</span>
-          <span class="btn soft">${translate('رد')}</span>
-        </summary>
-        <p dir="auto">${escapeHtml(message.message)}</p>
-        <div class="support-thread">${renderSupportReplies(message.forma_support_replies)}</div>
-        <form class="support-form support-reply-form" data-support-reply-form="${escapeHtml(message.id)}">
-          <label>${translate('اكتب ردًا للعميل')}<textarea name="reply" rows="3" maxlength="3000" required></textarea></label>
-          <button class="btn primary" type="submit">${translate('إرسال الرد')}</button>
-          <p class="support-status" role="status"></p>
-        </form>
-        ${message.read_at ? '' : `<button type="button" class="btn soft" data-support-read="${escapeHtml(message.id)}">${translate('تحديد كمقروءة')}</button>`}
-      </details>`
-    ).join('') + (data.length ? '' : `<p>${translate('لا توجد رسائل هنا.')}</p>`) + `
+    list.innerHTML = data.slice(0, pageSize).map(ticket => renderSupportTicket(ticket, true, enhanced)).join('')
+      + (data.length ? '' : `<p>${translate('لا توجد رسائل هنا.')}</p>`) + `
       <div class="support-pagination">
         ${page > 0 ? `<button class="btn soft" data-support-page="${page - 1}">${translate('السابق')}</button>` : ''}
         ${data.length > pageSize ? `<button class="btn soft" data-support-page="${page + 1}">${translate('التالي')}</button>` : ''}

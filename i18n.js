@@ -730,13 +730,6 @@ for (const row of [
     "Creado con",
     "Erstellt mit",
     "Oluşturan"
-  ],
-  [
-    "أنشئ نموذجك مجانًا",
-    "Create your form for free",
-    "Crea tu formulario gratis",
-    "Erstelle kostenlos dein Formular",
-    "Formunu ücretsiz oluştur"
   ]
 ]) translations.set(row[0], row);
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}

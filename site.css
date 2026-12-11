@@ -1306,7 +1306,7 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
 /* Public form and respondent preview */
 .shared-form-view #sharedFormContent { max-inline-size:49rem; }
 .shared-survey { border:0; border-radius:0; background:transparent; box-shadow:none; text-align:start; }
-.shared-survey .survey-cover { max-height:15rem; object-fit:cover; border-radius:16px 16px 0 0; }
+.shared-survey .survey-cover { height:auto; max-height:clamp(10rem, 34vw, 15rem); object-fit:contain; object-position:center; border-radius:16px 16px 0 0; }
 .survey-accent-strip { height:8px; background:var(--survey-accent,var(--brand)); border-radius:16px 16px 0 0; }
 .shared-survey .survey-heading { background:white; border:1px solid var(--line); border-block-start:0; border-radius:0; }
 .shared-survey .survey-heading h1 { margin-block-start:0; }

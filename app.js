@@ -30,10 +30,11 @@ async function signOut() {
 function confirmSignOut() {
   const dialog = document.createElement('dialog');
   dialog.setAttribute('aria-labelledby', 'signOutTitle');
+  dialog.setAttribute('aria-describedby', 'signOutMessage');
   dialog.innerHTML = `<form method="dialog" class="settings-edit">
     <h2 id="signOutTitle">${translate('تسجيل الخروج')}</h2>
-    <p>${translate('هل تريد تسجيل الخروج من حسابك؟')}</p>
-    <div class="form-actions"><button class="btn soft" value="cancel" autofocus>${translate('إلغاء')}</button>
+    <p id="signOutMessage">${translate('هل تريد تسجيل الخروج من حسابك؟')}</p>
+    <div class="signout-actions"><button class="btn soft" value="cancel" autofocus>${translate('إلغاء')}</button>
       <button class="btn primary" value="confirm">${translate('تسجيل الخروج')}</button></div>
   </form>`;
   dialog.addEventListener('close', () => {
@@ -182,7 +183,7 @@ for (const tab of $$('.side-links [data-tab]')) {
 const logoutButton = $('.user-card [data-action="logout"]');
 logoutButton.setAttribute('aria-label', translate('تسجيل الخروج'));
 logoutButton.title = translate('تسجيل الخروج');
-logoutButton.textContent = '↪';
+logoutButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 21H5V3h9v5m0 8v5m-5-9h12m-4-4 4 4-4 4"/></svg>';
 $('.side-links').id = 'workspaceNavigation';
 const navigationToggle = document.createElement('button');
 navigationToggle.type = 'button';

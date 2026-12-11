@@ -1,4 +1,12 @@
 .user-card .logout { color:#535166; font-size:.875rem; padding:.35rem; }
+.user-card .logout[data-action="logout"] { display:grid; place-items:center; inline-size:44px; min-block-size:44px; flex:none; border-radius:9px; }
+.user-card .logout svg { inline-size:1.2rem; block-size:1.2rem; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.user-card .logout:hover { background:var(--soft); }
+.user-card .logout:focus-visible { outline:2px solid var(--forma-blue); outline-offset:2px; }
+.signout-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+.signout-actions button { min-height:44px; }
+.signout-actions .primary { background:#2638bf; color:#fff; border:1px solid #2638bf; }
+.signout-actions .primary:hover { background:#182680; }
 #authStatus:empty { margin:0; }
 #authStatus[data-state]:not(:empty) { padding:.75rem; border-radius:9px; line-height:1.65; overflow-wrap:anywhere; }
 #authStatus[data-state="success"] { background:#e6f8ef; color:#145b3d; }

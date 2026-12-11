@@ -9,6 +9,9 @@ const backend = window.supabase?.createClient(
   'sb_publishable_CZmgvz-L0qsPkrOVKYtWqA_r6Xh4y08',
 );
 const siteUrl = 'https://fahral.github.io/FORMA/';
+// Share links with a per-form preview image. Set to the Cloudflare Worker address once it is deployed,
+// for example 'https://forma-share.example.workers.dev'. Empty keeps the plain site link.
+const shareBaseUrl = 'https://forma-share.fahralsharif.workers.dev';
 let account = null;
 let landingDestination = null;
 let landingTemplate = null;
@@ -1014,6 +1017,7 @@ $('#deleteFormPrompt').addEventListener('submit', async event => {
   deleteConfirm.disabled = cancel.disabled = true;
   $('#deleteFormError').textContent = '';
   try {
+    await backend.storage.from(formPreviewBucket).remove([`${id}.png`]).catch(() => {});
     const { error } = await backend.from('forma_forms').delete().eq('id', id);
     if (error) throw error;
     cloudForms = cloudForms.filter(form => form.id !== id);
@@ -1806,6 +1810,7 @@ async function saveForm(publish = false) {
       ...cloudForms.filter(form => form.id !== record.id),
     ];
     renderDashboard($('#searchForms').value);
+    refreshFormPreview(cloudForms[0]);
     if (!publish) toast(translate('تم حفظ النموذج'));
     return true;
   } catch (error) {
@@ -1931,6 +1936,7 @@ async function loadForms() {
     desc: form.description,
     responses: form.forma_responses?.[0]?.count ?? 0,
   }));
+  queueFormPreviews(cloudForms);
   updateSidebar();
   if ($('.side-links [data-tab="forms"]').classList.contains('active')) renderDashboard();
   else updateSettingsUsage();
@@ -1949,9 +1955,229 @@ function decodeFormId(code) {
 }
 
 function publishedFormLink(id) {
+  if (shareBaseUrl) return `${shareBaseUrl.replace(/\/+$/, '')}/f/${encodeFormId(id)}`;
   const link = new URL(siteUrl);
   link.searchParams.set('f', encodeFormId(id));
   return link.href;
+}
+
+// FORMA: per-form link preview image (1200x630), drawn in the browser so Arabic shapes correctly.
+const formPreviewBucket = 'form-previews';
+let formPreviewLogo;
+function loadFormPreviewLogo() {
+  formPreviewLogo ??= new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = 'brand/horizontal-dark.svg';
+  }).catch(error => { formPreviewLogo = null; throw error; });
+  return formPreviewLogo;
+}
+
+function previewTextDirection(text) {
+  return /[؀-ۿ]/.test(text) ? 'rtl' : (/[A-Za-z]/.test(text) ? 'ltr' : 'rtl');
+}
+
+function wrapPreviewText(context, text, maxWidth, maxLines) {
+  const words = String(text ?? '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  const lines = [];
+  let line = '';
+  for (let index = 0; index < words.length; index++) {
+    const next = line ? `${line} ${words[index]}` : words[index];
+    if (context.measureText(next).width <= maxWidth || !line) {
+      line = next;
+      continue;
+    }
+    lines.push(line);
+    line = words[index];
+    if (lines.length === maxLines) { line = words.slice(index).join(' '); break; }
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    let last = lines.slice(maxLines - 1).join(' ');
+    while (last.length > 1 && context.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1).trimEnd();
+    lines.splice(maxLines - 1, lines.length, `${last}…`);
+  }
+  for (let index = 0; index < lines.length; index++) {
+    while (lines[index].length > 1 && context.measureText(lines[index]).width > maxWidth) {
+      lines[index] = `${lines[index].slice(0, -2).trimEnd()}…`;
+    }
+  }
+  return lines;
+}
+
+function roundedRect(context, x, y, width, height, radius) {
+  context.beginPath();
+  context.roundRect(x, y, width, height, radius);
+}
+
+async function drawFormPreview(form) {
+  const font = 'Alexandria, system-ui, sans-serif';
+  await Promise.all([800, 700, 500, 400].map(weight => document.fonts.load(`${weight} 40px Alexandria`, 'نموذج Form'))).catch(() => {});
+  const logo = await loadFormPreviewLogo().catch(() => null);
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200;
+  canvas.height = 630;
+  const context = canvas.getContext('2d');
+
+  const background = context.createLinearGradient(0, 0, 1200, 630);
+  background.addColorStop(0, '#2336C7');
+  background.addColorStop(1, '#172580');
+  context.fillStyle = background;
+  context.fillRect(0, 0, 1200, 630);
+  const glow = context.createRadialGradient(1020, 63, 0, 1020, 63, 560);
+  glow.addColorStop(0, 'rgba(50,71,224,.95)');
+  glow.addColorStop(1, 'rgba(50,71,224,0)');
+  context.fillStyle = glow;
+  context.fillRect(0, 0, 1200, 630);
+  context.fillStyle = 'rgba(255,255,255,.06)';
+  context.beginPath();
+  context.arc(140, 630, 260, 0, Math.PI * 2);
+  context.fill();
+
+  // Form card on the left, showing the form's own first questions.
+  const questions = (Array.isArray(form.questions) ? form.questions : [])
+    .map(question => String(question?.title ?? question?.label ?? '').trim()).filter(Boolean).slice(0, 3);
+  context.save();
+  context.shadowColor = 'rgba(10,20,80,.3)';
+  context.shadowBlur = 60;
+  context.shadowOffsetY = 30;
+  context.fillStyle = '#fff';
+  roundedRect(context, 96, 125, 420, 380, 28);
+  context.fill();
+  context.restore();
+  context.fillStyle = '#172580';
+  roundedRect(context, 236, 159, 248, 16, 8);
+  context.fill();
+  context.fillStyle = '#DDE2F5';
+  roundedRect(context, 180, 187, 304, 10, 5);
+  context.fill();
+  for (let row = 0; row < 3; row++) {
+    const y = 223 + row * 64;
+    const active = row === 0;
+    context.fillStyle = active ? '#F1F3FE' : '#fff';
+    context.strokeStyle = active ? '#2336C7' : '#E6E9F6';
+    context.lineWidth = 2;
+    roundedRect(context, 129, y, 354, 50, 14);
+    context.fill();
+    context.stroke();
+    context.beginPath();
+    context.arc(456, y + 25, active ? 7 : 8.5, 0, Math.PI * 2);
+    context.lineWidth = active ? 6 : 3;
+    context.strokeStyle = active ? '#2336C7' : '#C3C9E6';
+    context.stroke();
+    const label = questions[row];
+    if (label) {
+      context.font = `500 17px ${font}`;
+      context.fillStyle = '#3B4470';
+      context.direction = 'rtl';
+      context.textAlign = 'right';
+      context.textBaseline = 'middle';
+      const [line] = wrapPreviewText(context, label, 290, 1);
+      context.fillText(line, 434, y + 26);
+    } else {
+      context.fillStyle = '#C9CFEA';
+      roundedRect(context, 434 - [176, 224, 144][row], y + 20, [176, 224, 144][row], 10, 5);
+      context.fill();
+    }
+  }
+  context.fillStyle = '#2336C7';
+  roundedRect(context, 128, 421, 356, 52, 14);
+  context.fill();
+  context.fillStyle = '#fff';
+  context.font = `700 20px ${font}`;
+  context.textAlign = 'center';
+  context.direction = 'rtl';
+  context.fillText(translate('إرسال'), 306, 448);
+
+  // Text column on the right.
+  const right = 1104;
+  const width = 540;
+  if (logo) {
+    const logoHeight = 64;
+    const logoWidth = logo.naturalWidth && logo.naturalHeight ? logoHeight * logo.naturalWidth / logo.naturalHeight : 210;
+    context.drawImage(logo, right - logoWidth + 6, 96, logoWidth, logoHeight);
+  }
+
+  const title = String(form.title ?? '').trim() || 'FORMA';
+  const description = String(form.desc ?? form.description ?? '').trim();
+  let size = 64;
+  let titleLines;
+  context.direction = previewTextDirection(title);
+  context.textAlign = 'right';
+  context.textBaseline = 'alphabetic';
+  for (; size >= 40; size -= 4) {
+    context.font = `800 ${size}px ${font}`;
+    titleLines = wrapPreviewText(context, title, width, 3);
+    if (titleLines.length <= 2 || size <= 48) break;
+  }
+  const lineHeight = Math.round(size * 1.32);
+  context.font = `400 25px ${font}`;
+  const descriptionLines = description ? wrapPreviewText(context, description, width, 2) : [];
+  const blockHeight = 46 + 26 + titleLines.length * lineHeight + (descriptionLines.length ? 18 + descriptionLines.length * 40 : 0);
+  let y = Math.max(196, 196 + (360 - blockHeight) / 2);
+
+  context.font = `700 20px ${font}`;
+  context.direction = 'rtl';
+  const chip = translate('نموذج');
+  const chipWidth = context.measureText(chip).width + 44;
+  context.fillStyle = '#FF9848';
+  roundedRect(context, right - chipWidth, y, chipWidth, 46, 23);
+  context.fill();
+  context.fillStyle = '#fff';
+  context.textBaseline = 'middle';
+  context.fillText(chip, right - 22, y + 24);
+  y += 46 + 26;
+
+  context.textBaseline = 'alphabetic';
+  context.direction = previewTextDirection(title);
+  context.font = `800 ${size}px ${font}`;
+  context.fillStyle = '#fff';
+  for (const line of titleLines) {
+    y += lineHeight;
+    context.fillText(line, right, y - lineHeight * 0.24);
+  }
+  if (descriptionLines.length) {
+    y += 18;
+    context.font = `400 25px ${font}`;
+    context.fillStyle = '#C9D0FF';
+    context.direction = previewTextDirection(description);
+    for (const line of descriptionLines) {
+      y += 40;
+      context.fillText(line, right, y - 10);
+    }
+  }
+  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Preview failed')), 'image/png'));
+}
+
+function formPreviewSignature(form) {
+  const questions = (Array.isArray(form.questions) ? form.questions : []).slice(0, 3).map(question => question?.title ?? '');
+  return JSON.stringify([2, form.title, form.desc ?? form.description ?? '', questions, translate('نموذج')]);
+}
+
+const formPreviewPending = new Set();
+async function refreshFormPreview(form) {
+  if (!backend || !form?.id || !form.published || formPreviewPending.has(form.id)) return;
+  const signature = formPreviewSignature(form);
+  const key = `forma_preview_${form.id}`;
+  try { if (localStorage.getItem(key) === signature) return; } catch {}
+  formPreviewPending.add(form.id);
+  try {
+    const blob = await drawFormPreview(form);
+    const { error } = await backend.storage.from(formPreviewBucket)
+      .upload(`${form.id}.png`, blob, { upsert: true, contentType: 'image/png', cacheControl: '300' });
+    if (error) throw error;
+    try { localStorage.setItem(key, signature); } catch {}
+  } catch (error) {
+    console.warn('Form preview image was not saved', error);
+  } finally {
+    formPreviewPending.delete(form.id);
+  }
+}
+
+let formPreviewQueue = Promise.resolve();
+function queueFormPreviews(forms) {
+  for (const form of forms) if (form.published) formPreviewQueue = formPreviewQueue.then(() => refreshFormPreview(form));
 }
 
 const shareFormDialog = $('#shareFormDialog');
@@ -1977,6 +2203,7 @@ async function showFormShare(form, justPublished = false) {
   $('#shareFormName').textContent = form.title;
   shareLink.value = publishedFormLink(form.id);
   shareStatus.textContent = '';
+  refreshFormPreview(form);
 
   const canvas = $('#shareFormQr');
   canvas.hidden = true;

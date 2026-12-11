@@ -1149,9 +1149,18 @@ function showTemplates() {
   $('[data-ai-template]', dashboard)?.addEventListener('click', openAiTemplate);
 }
 
-function openAiTemplate() {
-  if (!account || !canInWorkspace('create')) return;
+async function openAiTemplate(event) {
+  const button = event.currentTarget;
+  if (!account || !canInWorkspace('create') || button.disabled) return;
   const ownerId = workspaceOwner();
+  button.disabled = true;
+  const plan = await readWorkspacePlan().catch(() => null);
+  button.disabled = false;
+  if (!button.isConnected || !account || workspaceOwner() !== ownerId || !canInWorkspace('create')) return;
+  if (plan !== 'pro') {
+    toast(translate(plan ? 'إنشاء النماذج بالذكاء الاصطناعي متاح في باقة برو.' : 'تعذّر إنشاء المسودة. حاول مرة أخرى.'));
+    return;
+  }
   const dialog = document.createElement('dialog');
   dialog.className = 'ai-template-dialog';
   dialog.setAttribute('aria-labelledby', 'aiTemplateTitle');
@@ -1184,12 +1193,13 @@ function openAiTemplate() {
     let timer;
     try {
       const { data, error } = await Promise.race([
-        backend.functions.invoke('ai-template', { body: { prompt, locale } }),
+        backend.functions.invoke('ai-template', { body: { prompt, locale, workspaceOwner: ownerId } }),
         new Promise(resolve => { timer = setTimeout(() => resolve({ error: { code: 'timeout' } }), 35000); }),
       ]);
       if (error) {
         const details = await error.context?.json?.().catch(() => null);
         const messages = {
+          plan: 'إنشاء النماذج بالذكاء الاصطناعي متاح في باقة برو.',
           limit: 'تم بلوغ حد التوليد اليومي.',
           timeout: 'استغرق إنشاء المسودة وقتًا طويلًا. حاول مرة أخرى.',
           auth: 'سجّل الدخول بحساب بريده مؤكّد ثم أعد المحاولة.',
@@ -2005,9 +2015,9 @@ questionPicker.addEventListener('click', event => {
 });
 
 const subscriptionPlans = [
-  { key: 'basic', name: 'بيسك', price: 0, description: 'للبدء وتجربة إنشاء النماذج.', features: ['إنشاء النماذج ومشاركتها', 'أسئلة اختيارية وإلزامية', 'عرض الردود الفردية', 'تخصيص مظهر النموذج'] },
-  { key: 'plus', name: 'بلس', price: 49, description: 'لمن يجمع الردود باستمرار ويريد تصديرها.', inherits: 'كل مزايا بيسك', features: ['تصدير الردود إلى CSV'] },
-  { key: 'pro', name: 'برو', price: 79, description: 'للفرق التي تعمل على النماذج معًا.', inherits: 'كل مزايا بلس', features: ['التعاون مع 3 أعضاء', 'صلاحيات مخصصة للأعضاء'] },
+  { key: 'basic', name: 'بيسك', price: 0, responses: 'حتى 500 رد', description: 'للبدء وتجربة إنشاء النماذج.', features: ['إنشاء النماذج ومشاركتها', 'تخصيص مظهر النموذج', 'تصدير الردود إلى CSV'] },
+  { key: 'plus', name: 'بلس', price: 49, responses: 'ردود غير محدودة', description: 'لمن يجمع الردود باستمرار ويعمل مع فريق.', inherits: 'كل مزايا بيسك', features: ['التعاون مع 3 أعضاء', 'صلاحيات مخصصة للأعضاء'] },
+  { key: 'pro', name: 'برو', price: 79, responses: 'ردود غير محدودة', description: 'للفرق التي تعمل على النماذج معًا.', inherits: 'كل مزايا بلس', features: ['إنشاء النماذج بالذكاء الاصطناعي'] },
 ];
 let billingPlan = 'basic';
 let billingEnabled = false;
@@ -2044,7 +2054,7 @@ function renderPlans(inSettings = false) {
       <div class="plan-action">${renderPlanAction(plan, inSettings)}</div>
       <div class="plan-features">
         ${plan.inherits ? `<p>${translate(plan.inherits)}</p>` : ''}
-        <ul>${plan.features.map(feature => `<li>${translate(feature)}</li>`).join('')}</ul>
+        <ul>${[plan.responses, ...plan.features].map(feature => `<li>${translate(feature)}</li>`).join('')}</ul>
       </div>
     </article>`).join('')}</div>`;
 }
@@ -2117,10 +2127,12 @@ if (pricingSection) {
 
 function renderPlanComparison(landing = false) {
   const comparison = subscriptionPlans.flatMap((plan, tier) => plan.features.map(feature => ({ feature, tier })));
+  comparison.splice(1, 0, { feature: 'عدد الردود' });
   return `<div class="plan-table-wrap"><table aria-label="${translate('قارن الباقات')}"><thead><tr><th scope="col">${translate('المميزات')}</th>
       ${subscriptionPlans.map(plan => `<th scope="col">${translate(plan.name)}<small>${planPrice(plan)}</small></th>`).join('')}</tr></thead>
       <tbody>${comparison.map(({ feature, tier }) => `<tr><th scope="row">${translate(feature)}</th>
-        ${subscriptionPlans.map((_, index) => {
+        ${subscriptionPlans.map((plan, index) => {
+          if (tier === undefined) return `<td>${translate(plan.responses)}</td>`;
           const included = index >= tier;
           return `<td class="${included ? 'plan-included' : 'plan-excluded'}" aria-label="${translate(included ? 'متاح' : 'غير متاح')}">${included ? '✓' : '—'}</td>`;
         }).join('')}</tr>`).join('')}</tbody>
@@ -2166,7 +2178,7 @@ function showSettings() {
           <div><dt>${translate('إجمالي الردود')}</dt><dd id="settingsResponseCount"></dd></div>
         </dl>` : ''}</div>
         <div class="settings-upgrade" id="settingsUpgrade" hidden>
-          <strong>${translate('صدّر ردودك إلى CSV مع بلس')}</strong>
+          <strong>${translate('اجمع ردودًا غير محدودة مع بلس')}</strong>
           <button type="button" class="btn soft" data-subscribe="plus">${translate('الترقية إلى بلس')}</button>
         </div>
         <p id="billingNotice" role="status"></p>
@@ -2322,13 +2334,14 @@ async function showUsers() {
   }
   const gate = $('#teamPlanGate');
   gate.removeAttribute('aria-busy');
-  $('#teamMemberCount').textContent = plan === 'pro' ? `${data.length} / 3` : String(data.length);
-  addForm.dataset.canInvite = String(plan === 'pro' && data.length < 3);
+  const supportsTeam = plan === 'plus' || plan === 'pro';
+  $('#teamMemberCount').textContent = supportsTeam ? `${data.length} / 3` : String(data.length);
+  addForm.dataset.canInvite = String(supportsTeam && data.length < 3);
   addForm.hidden = addForm.dataset.canInvite !== 'true';
   gate.hidden = !addForm.hidden;
   if (addForm.dataset.canInvite !== 'true') {
-    gate.innerHTML = `<h3>${translate('إضافة مستخدم')}</h3><p>${translate(plan === 'pro' ? 'وصلت إلى حد الأعضاء.' : 'إضافة الأعضاء متاحة في باقة برو.')}</p>`;
-    if (plan !== 'pro') {
+    gate.innerHTML = `<h3>${translate('إضافة مستخدم')}</h3><p>${translate(supportsTeam ? 'وصلت إلى حد الأعضاء.' : 'إضافة الأعضاء متاحة في باقتي بلس وبرو.')}</p>`;
+    if (!supportsTeam) {
       const availability = await backend.functions.invoke('whop-checkout', { body: { action: 'status' } }).catch(() => null);
       if (gate.isConnected && availability?.data?.enabled === true) gate.insertAdjacentHTML('beforeend',
         `<button type="button" class="btn soft" data-open-plans>${translate('عرض الباقات')}</button>`);
@@ -2448,8 +2461,6 @@ async function showResponses() {
   const ownerId = workspaceOwner();
   const groups = new Map();
   const closedForms = new Set(cloudForms.filter(form => form.closes_at && new Date(form.closes_at) <= new Date()).map(form => form.id));
-  const planRequest = readWorkspacePlan().catch(() => 'basic');
-  const checkoutRequest = backend.functions.invoke('whop-checkout', { body: { action: 'status' } }).catch(() => null);
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await backend.from('forma_responses')
@@ -2485,8 +2496,6 @@ async function showResponses() {
     }
     if (data.length < pageSize) break;
   }
-  const [plan, checkout] = await Promise.all([planRequest, checkoutRequest]);
-  const canUpgrade = checkout?.data?.enabled === true;
   if (!list.isConnected || ownerId !== workspaceOwner()) return;
   list.removeAttribute('aria-busy');
   if (!groups.size) {
@@ -2553,8 +2562,7 @@ async function showResponses() {
       const page = Math.min(pages.get(id) ?? 0, Math.ceil(filtered.length / 20) - 1);
       return `<section class="response-group" data-response-group="${escapeHtml(id)}">
         <h3><bdi>${escapeHtml(group.title)}</bdi><span>${translate('الردود')} <bdi>${filtered.length}</bdi></span>
-          ${plan !== 'basic' ? `<button class="btn soft" type="button" data-export-responses>${translate('تصدير CSV')}</button>`
-            : canUpgrade ? `<button class="btn soft" type="button" data-open-plans>${translate('تصدير CSV')} <span class="status-badge">${translate('بلس')}</span></button>` : ''}
+          <button class="btn soft" type="button" data-export-responses>${translate('تصدير CSV')}</button>
         </h3>
         ${canDelete && view !== 'summary' ? `<button class="btn response-delete-selected" type="button" data-delete-responses ${group.responses.some(response => selection.has(response.id)) ? '' : 'hidden'}>${translate('حذف الردود المحددة')}</button>` : ''}
         ${view === 'summary' ? renderResponseSummary(columns, filtered) : ''}
@@ -2611,7 +2619,7 @@ async function showResponses() {
       return;
     }
     const button = event.target.closest('[data-export-responses]');
-    if (!button || button.disabled || plan === 'basic' || ownerId !== workspaceOwner() || !canInWorkspace('responses')) return;
+    if (!button || button.disabled || ownerId !== workspaceOwner() || !canInWorkspace('responses')) return;
     const section = button.closest('[data-response-group]');
     shareResponseFile(groups.get(section.dataset.responseGroup), button);
   });
@@ -2999,6 +3007,7 @@ function showSubmissionConfirmation(alreadySent = false) {
 function submissionErrorMessage(error, hasFileQuestion, singleResponse) {
   if (error?.code === 'PGRST202' && hasFileQuestion) return 'رفع المرفقات غير متاح لهذا النموذج حاليًا.';
   if (error?.code === 'PGRST202' && singleResponse) return 'إعداد الرد الواحد غير متاح لهذا النموذج حاليًا.';
+  if (error?.message === 'FORMA_PLAN_RESPONSE_LIMIT') return 'بلغت مساحة العمل الحد المسموح للردود.';
   if (error?.message === 'Form is not accepting responses') return 'هذا النموذج مغلق ولا يستقبل ردودًا.';
   if (error?.message === 'Required answer is missing') return 'أكمل جميع الأسئلة الإلزامية قبل الإرسال.';
   return 'تعذر إرسال الإجابات. حاول مرة أخرى.';

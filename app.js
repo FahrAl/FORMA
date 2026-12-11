@@ -1109,7 +1109,7 @@ function openAiTemplate() {
       placeholder="${translate('مثال: استبيان رضا لمطعم من ٥ أسئلة.')}"></textarea></label>
     <small>${translate('تجنّب كتابة كلمات المرور أو البيانات الحساسة.')}</small>
     <div class="signout-actions">
-      <button type="submit" class="btn primary">${translate('ولّد المسودة')}</button>
+      <button type="submit" class="btn primary"><span class="submission-spinner ai-template-spinner" aria-hidden="true" hidden></span>${translate('ولّد المسودة')}</button>
       <button type="button" class="btn soft" data-close>${translate('إلغاء')}</button>
     </div><p role="status"></p>
   </form>`;
@@ -1118,6 +1118,7 @@ function openAiTemplate() {
     event.preventDefault();
     const form = event.currentTarget;
     const button = $('[type="submit"]', form);
+    const spinner = $('.ai-template-spinner', button);
     const status = $('[role="status"]', form);
     const prompt = form.elements.brief.value.trim();
     if (button.disabled || prompt.length < 12) {
@@ -1125,14 +1126,29 @@ function openAiTemplate() {
       return;
     }
     button.disabled = true;
+    spinner.hidden = false;
     form.setAttribute('aria-busy', 'true');
     status.textContent = translate('جارٍ إنشاء المسودة…');
+    let timer;
     try {
-      const { data, error } = await backend.functions.invoke('ai-template', { body: { prompt, locale } });
+      const { data, error } = await Promise.race([
+        backend.functions.invoke('ai-template', { body: { prompt, locale } }),
+        new Promise(resolve => { timer = setTimeout(() => resolve({ error: { code: 'timeout' } }), 35000); }),
+      ]);
       if (error) {
         const details = await error.context?.json?.().catch(() => null);
-        status.textContent = translate(details?.code === 'limit'
-          ? 'تم بلوغ حد التوليد اليومي.' : 'تعذّر إنشاء المسودة. حاول مرة أخرى.');
+        const messages = {
+          limit: 'تم بلوغ حد التوليد اليومي.',
+          timeout: 'استغرق إنشاء المسودة وقتًا طويلًا. حاول مرة أخرى.',
+          auth: 'سجّل الدخول بحساب بريده مؤكّد ثم أعد المحاولة.',
+          unavailable: 'خدمة التوليد غير مفعّلة حاليًا.',
+          quota_setup: 'خدمة التوليد تحتاج إلى تحديث قاعدة البيانات.',
+          provider_access: 'تعذّر الاتصال بخدمة الذكاء الاصطناعي. راجع إعداد المفتاح.',
+          provider_billing: 'تعذّر التوليد بسبب رصيد خدمة الذكاء الاصطناعي أو حد الإنفاق.',
+          provider_busy: 'خدمة الذكاء الاصطناعي مشغولة. حاول مرة أخرى بعد قليل.',
+        };
+        const code = details?.code ?? error.code ?? (error.context?.status === 401 ? 'auth' : null);
+        status.textContent = translate(messages[code] ?? 'تعذّر إنشاء المسودة. حاول مرة أخرى.');
         return;
       }
       if (!dialog.open || !account || workspaceOwner() !== ownerId || !canInWorkspace('create')) return;
@@ -1142,6 +1158,8 @@ function openAiTemplate() {
     } catch {
       status.textContent = translate('تعذّر إنشاء المسودة. حاول مرة أخرى.');
     } finally {
+      clearTimeout(timer);
+      spinner.hidden = true;
       button.disabled = false;
       form.removeAttribute('aria-busy');
     }

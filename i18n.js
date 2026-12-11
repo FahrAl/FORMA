@@ -536,6 +536,16 @@ for (const row of [
   ["تعذّر إنشاء المسودة. حاول مرة أخرى.","Could not generate the draft. Try again.","No se pudo generar el borrador. Inténtalo de nuevo.","Der Entwurf konnte nicht erstellt werden. Versuche es erneut.","Taslak oluşturulamadı. Tekrar dene."],
 ]) translations.set(row[0], row);
 
+for (const row of [
+  ["استغرق إنشاء المسودة وقتًا طويلًا. حاول مرة أخرى.","Draft generation timed out. Try again.","La generación tardó demasiado. Inténtalo de nuevo.","Die Erstellung dauerte zu lange. Versuche es erneut.","Taslak oluşturma zaman aşımına uğradı. Tekrar dene."],
+  ["سجّل الدخول بحساب بريده مؤكّد ثم أعد المحاولة.","Sign in with a verified email and try again.","Accede con un correo verificado e inténtalo de nuevo.","Melde dich mit bestätigter E-Mail an und versuche es erneut.","Doğrulanmış e-postayla giriş yapıp tekrar dene."],
+  ["خدمة التوليد غير مفعّلة حاليًا.","Generation is currently unavailable.","La generación no está disponible.","Die Generierung ist derzeit nicht verfügbar.","Oluşturma şu anda kullanılamıyor."],
+  ["خدمة التوليد تحتاج إلى تحديث قاعدة البيانات.","Generation requires a database update.","La generación requiere actualizar la base de datos.","Die Generierung erfordert ein Datenbank-Update.","Oluşturma için veritabanı güncellemesi gerekiyor."],
+  ["تعذّر الاتصال بخدمة الذكاء الاصطناعي. راجع إعداد المفتاح.","AI service access failed. Check the API key setup.","Falló el acceso al servicio de IA. Revisa la clave.","Zugriff auf den KI-Dienst fehlgeschlagen. Prüfe den API-Schlüssel.","Yapay zekâ hizmetine erişilemedi. API anahtarı ayarını kontrol et."],
+  ["تعذّر التوليد بسبب رصيد خدمة الذكاء الاصطناعي أو حد الإنفاق.","Generation was blocked by the AI service balance or spending limit.","La generación se bloqueó por el saldo o el límite de gasto del servicio de IA.","Die Generierung scheiterte am Guthaben oder Ausgabenlimit des KI-Dienstes.","Yapay zekâ bakiyesi veya harcama sınırı nedeniyle oluşturulamadı."],
+  ["خدمة الذكاء الاصطناعي مشغولة. حاول مرة أخرى بعد قليل.","The AI service is busy. Try again shortly.","El servicio de IA está ocupado. Inténtalo en breve.","Der KI-Dienst ist ausgelastet. Versuche es gleich erneut.","Yapay zekâ hizmeti yoğun. Biraz sonra tekrar dene."],
+]) translations.set(row[0], row);
+
 let savedLocale;
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';

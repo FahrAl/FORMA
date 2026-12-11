@@ -889,6 +889,9 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
 .ai-template-card h3,.ai-template-card p { margin:.2rem 0; }
 .ai-template-card .primary { background:#293bc6; color:white; min-height:44px; }
 .ai-template-dialog textarea { font-size:1rem; }
+.ai-template-dialog button[type="submit"] { display:inline-flex; align-items:center; gap:.5rem; }
+.ai-template-spinner { width:1rem; height:1rem; margin:0; border-width:2px; border-color:#ffffff55; border-top-color:#fff; }
+.ai-template-spinner[hidden] { display:none; }
 .ai-template-dialog [role="status"]:empty { display:none; }
 #landingTemplates .template-gallery-controls { justify-content:center; }
 .template-filters { display:flex; flex-wrap:wrap; gap:.45rem; }

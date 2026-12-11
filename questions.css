@@ -1335,7 +1335,6 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
 .submission-confirmation p { white-space:pre-wrap; }
 .shared-form-page .survey-credit { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.45rem; }
 .shared-form-page .survey-credit .official-logo { width:5rem; height:auto; display:block; }
-.shared-form-page .survey-credit > a:last-child { font-size:.85rem; margin-inline-start:.6rem; color:var(--brand); }
 @media (max-width:600px) {
   .shared-survey .choice-list { grid-template-columns:1fr; }
   .shared-survey .survey-actions { position:sticky; bottom:0; z-index:2; display:grid; gap:.35rem; padding:.6rem .75rem max(.6rem,env(safe-area-inset-bottom)); background:#fff; border:1px solid var(--line); border-radius:12px; }

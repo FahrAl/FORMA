@@ -1484,6 +1484,7 @@ async function openBuilder(id = null, title = null, template = null, duplicate =
   coverError.textContent = '';
   showFormAvailability(duplicate ? null : savedForm?.closes_at);
   $('#allowMultipleResponses').checked = savedForm?.allow_multiple_responses !== false;
+  $('#surveyThanks').value = savedForm?.thank_you_message ?? '';
   renderQuestions();
   $('#questionPicker').open = false;
   selectBuilderPanel('questions');
@@ -1702,6 +1703,8 @@ async function saveForm(publish = false) {
     closes_at: closesAt,
     updated_at: new Date().toISOString(),
   };
+  const thanks = $('#surveyThanks').value.trim();
+  if (thanks || existing?.thank_you_message) record.thank_you_message = thanks;
   const allowMultiple = $('#allowMultipleResponses').checked;
   if (coverImage || existing?.cover_image) record.cover_image = coverImage;
   if (existing?.theme || Object.keys(defaultTheme).some(key => formTheme[key] !== defaultTheme[key])) {
@@ -1732,6 +1735,10 @@ async function saveForm(publish = false) {
       ({ error } = await writeRecord());
     }
     if (error) {
+      if (isMissingFormColumn(error, 'thank_you_message')) {
+        toast(translate('حدّث قاعدة البيانات لحفظ رسالة الشكر.'));
+        return false;
+      }
       if (isMissingFormColumn(error, 'theme')) {
         selectBuilderPanel('appearance');
         $('#themeStatus').textContent = translate('فعّل تحديث المظهر في Supabase أولًا.');
@@ -1866,9 +1873,9 @@ function updateSidebar() {
 async function loadForms() {
   const ownerId = workspaceOwner();
   const baseColumns = 'id,title,welcome,description,questions,published,updated_at,forma_responses(count)';
-  let optional = ['archived_at', 'closes_at', 'allow_multiple_responses', 'theme'];
+  let optional = ['archived_at', 'closes_at', 'allow_multiple_responses', 'theme', 'thank_you_message'];
   let result;
-  for (let attempt = 0; attempt <= 4; attempt++) {
+  for (let attempt = 0; attempt <= 5; attempt++) {
     result = await backend.from('forma_forms').select([baseColumns, ...optional].join(','))
       .eq('owner_id', ownerId).order('updated_at', { ascending: false });
     const missing = optional.find(column => isMissingFormColumn(result.error, column));
@@ -2011,7 +2018,7 @@ async function openSharedForm(id) {
   const fields = 'id,title,welcome,description,questions';
   const query = columns => backend.from('forma_forms').select(columns)
     .eq('id', id).eq('published', true).maybeSingle();
-  let optional = ['closes_at', 'allow_multiple_responses', 'cover_image', 'theme'];
+  let optional = ['closes_at', 'allow_multiple_responses', 'cover_image', 'theme', 'thank_you_message'];
   let result;
   for (;;) {
     result = await query([fields, ...optional].join(','));
@@ -2058,44 +2065,124 @@ async function preview(id = null, template = null) {
     title: $('#formTitle').value,
     welcome: $('#welcomeTitle').value,
     desc: $('#welcomeDesc').value,
+    closes_at: availability.value === 'scheduled' && deadlineDateTime.value ? new Date(deadlineDateTime.value).toISOString() : null,
     cover_image: coverImage,
     theme: formTheme,
     questions,
   };
   const container = sharedForm ? $('#sharedFormContent') : $('#livePreview');
   applyTheme(container, form.theme);
+  const questionsCount = form.questions.length;
   container.innerHTML = `
     <form class="preview-live ${sharedForm ? 'shared-survey' : ''}" aria-labelledby="surveyTitle">
-      ${form.cover_image && coverFormat.test(form.cover_image) ? `<img class="survey-cover" src="${escapeHtml(form.cover_image)}" alt="">` : ''}
+      ${form.cover_image && coverFormat.test(form.cover_image) ? `<img class="survey-cover" src="${escapeHtml(form.cover_image)}" alt="">` : '<div class="survey-accent-strip" aria-hidden="true"></div>'}
       <header class="survey-heading">
         <h1 id="surveyTitle" dir="auto">${escapeHtml(form.title)}</h1>
         ${form.welcome && form.welcome.trim() !== form.title.trim() ? `<h2 dir="auto">${escapeHtml(form.welcome)}</h2>` : ''}
         ${form.desc ? `<p dir="auto">${escapeHtml(form.desc)}</p>` : ''}
       </header>
+      <div class="survey-summary">
+        <span>${translate('{count} أسئلة').replace('{count}', questionsCount)}</span>
+        ${form.closes_at ? `<span>${translate('يُغلق في')} <bdi>${escapeHtml(formatWorkspaceDate(form.closes_at))}</bdi></span>` : ''}
+        ${form.questions.some(question => question.required) ? `<span><b class="required-label">*</b> ${translate('سؤال إلزامي')}</span>` : ''}
+        <output class="survey-progress-text"></output>
+        <progress class="survey-progress" max="${Math.max(1,questionsCount)}" value="0" aria-label="${translate('تقدّم الإجابات')}"></progress>
+      </div>
       <div class="survey-questions">
       ${form.questions.map(question => {
         const title = escapeHtml(question.title);
-        const required = question.required ? ` <span class="required-label">${translate('(إلزامي)')}</span>` : '';
+        const required = question.required ? ' <span class="required-label" aria-hidden="true">*</span>' : '';
         const field = fieldFor(question);
         return ['choice', 'rating'].includes(question.type)
-          ? `<fieldset class="q"><legend>${title}${required}</legend>${field}</fieldset>`
-          : `<div class="q"><label for="answer-${question.id}">${title}${required}</label>${field}</div>`;
+          ? `<fieldset class="q" dir="auto"><legend>${title}${required}</legend>${field}</fieldset>`
+          : `<div class="q" dir="auto"><label for="answer-${question.id}">${title}${required}</label>${field}</div>`;
       }).join('')}
       </div>
       <div class="survey-actions">
         <button class="btn primary" type="submit">${translate(sharedForm ? 'إرسال الإجابات' : 'تجربة الإرسال')}</button>
+        <span class="survey-required-remaining"></span>
+        <p class="survey-safety">${translate('لا تُرسل كلمات مرور أو بيانات بنكية عبر هذا النموذج.')}</p>
         <p class="preview-status" role="status"></p>
       </div>
     </form>`;
+  setupSurvey($('.preview-live', container));
   if (sharedForm) document.title = `${form.title} | FORMA`;
   else $('#previewDialog').showModal();
+}
+
+function setupSurvey(form) {
+  const groups = [...form.querySelectorAll('.q')];
+  const answered = group => {
+    const field = $('input,textarea', group);
+    if (field.type === 'radio') return Boolean($('input:checked', group));
+    return field.type === 'file' ? Boolean(field.files.length) : Boolean(field.value.trim());
+  };
+  const updateProgress = () => {
+    const completed = groups.filter(answered).length;
+    const remaining = groups.filter(group => $('[required]', group) && !answered(group)).length;
+    $('.survey-progress', form).value = completed;
+    $('.survey-progress-text', form).textContent = translate('{done} من {total}')
+      .replace('{done}', completed).replace('{total}', groups.length);
+    $('.survey-required-remaining', form).textContent = remaining
+      ? translate('الأسئلة الإلزامية المتبقية: {count}').replace('{count}', remaining) : '';
+  };
+  const showError = (field, message) => {
+    const group = field.closest('.q');
+    let error = $('.survey-field-error', group);
+    if (!error) {
+      error = document.createElement('small');
+      error.className = 'survey-field-error';
+      error.id = field.name + '-error';
+      group.append(error);
+    }
+    error.textContent = message;
+    for (const input of group.querySelectorAll('input,textarea')) {
+      if (message) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+      const descriptions = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== error.id);
+      if (message) descriptions.push(error.id);
+      if (descriptions.length) input.setAttribute('aria-describedby', descriptions.join(' '));
+      else input.removeAttribute('aria-describedby');
+    }
+  };
+  form.addEventListener('invalid', event => {
+    const field = event.target;
+    showError(field, field.validity.valueMissing ? translate('هذا السؤال إلزامي') : field.validationMessage);
+  }, true);
+  const update = event => {
+    const field = event.target;
+    if (field.validity?.valid && $('.survey-field-error', field.closest('.q'))) showError(field, '');
+    updateProgress();
+  };
+  form.addEventListener('input', update);
+  form.addEventListener('change', update);
+  for (const area of form.querySelectorAll('.survey-file')) {
+    area.addEventListener('dragover', event => {
+      event.preventDefault();
+      area.classList.add('file-dragging');
+    });
+    area.addEventListener('dragleave', event => {
+      if (!area.contains(event.relatedTarget)) area.classList.remove('file-dragging');
+    });
+    area.addEventListener('drop', event => {
+      event.preventDefault();
+      area.classList.remove('file-dragging');
+      if (!event.dataTransfer.files.length) return;
+      const field = $('input', area);
+      const files = new DataTransfer();
+      files.items.add(event.dataTransfer.files[0]);
+      field.files = files.files;
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+  updateProgress();
 }
 
 function fieldFor(question) {
   const required = question.required ? ' required' : '';
   const name = `answer-${question.id}`;
   const attributes = `id="${name}" name="${name}"${required}`;
-  if (question.type === 'file') return `<input type="file" ${attributes} accept=".pdf,.png,.jpg,.jpeg" aria-describedby="${name}-hint"><small id="${name}-hint" class="file-hint">${translate('PDF أو PNG أو JPG · الحد الإجمالي 2 ميغابايت')}</small>`;
+  if (question.type === 'file') return `<div class="survey-file"><label for="${name}">${translate('اسحب الملف هنا أو اختر من جهازك')}</label><input type="file" ${attributes} accept=".pdf,.png,.jpg,.jpeg" aria-describedby="${name}-hint"><small id="${name}-hint" class="file-hint">${translate('PDF أو PNG أو JPG · الحد الإجمالي 2 ميغابايت')}</small></div>`;
   if (question.type === 'long') return `<textarea ${attributes} rows="4"></textarea>`;
   if (['choice', 'rating'].includes(question.type)) {
     const options = question.type === 'rating'
@@ -3111,8 +3198,17 @@ function showSubmissionConfirmation(alreadySent = false) {
   title.textContent = translate(alreadySent ? 'سبق إرسال رد لهذا النموذج.' : 'تم إرسال إجابتك.');
   title.tabIndex = -1;
   const thanks = document.createElement('p');
-  thanks.textContent = translate('شكرًا لك');
+  thanks.textContent = (!alreadySent && sharedForm.thank_you_message) || translate('شكرًا لك، وصلتنا إجابتك.');
+  thanks.dir = 'auto';
   confirmation.append(check, title, thanks);
+  if (!alreadySent && sharedForm.allow_multiple_responses !== false) {
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'btn primary';
+    again.textContent = translate('إرسال إجابة أخرى');
+    again.addEventListener('click', () => { preview(); const heading = $('#surveyTitle'); heading.tabIndex = -1; heading.focus(); });
+    confirmation.append(again);
+  }
   $('#sharedFormContent').replaceChildren(confirmation);
   title.focus();
 }
@@ -3176,6 +3272,7 @@ async function submitPreview(event) {
   }
   $('.preview-status', event.target).textContent = translate('نجح التحقق من الإجابات في المعاينة.');
 }
+$('#surveyThanks').addEventListener('input', markBuilderDirty);
 $('#livePreview').addEventListener('submit', submitPreview);
 $('#sharedFormContent').addEventListener('submit', submitPreview);
 $('#searchForms').addEventListener('input', event => { if (activeWorkspaceTab() === 'forms') renderDashboard(event.target.value); });

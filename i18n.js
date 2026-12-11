@@ -614,6 +614,113 @@ for (const [key, ...values] of [
   if (!translations.has(key)) translations.set(key, [key, ...values]);
 }
 translations.set('{count} جديدة', ['{count} جديدة', '{count} new', '{count} nuevas', '{count} neu', '{count} yeni']);
+for (const row of [
+  [
+    "رسالة الشكر (اختيارية)",
+    "Thank-you message (optional)",
+    "Mensaje de agradecimiento (opcional)",
+    "Dankesnachricht (optional)",
+    "Teşekkür mesajı (isteğe bağlı)"
+  ],
+  [
+    "حدّث قاعدة البيانات لحفظ رسالة الشكر.",
+    "Update the database to save the thank-you message.",
+    "Actualiza la base de datos para guardar el mensaje.",
+    "Aktualisiere die Datenbank, um die Dankesnachricht zu speichern.",
+    "Teşekkür mesajını kaydetmek için veritabanını güncelle."
+  ],
+  [
+    "{count} أسئلة",
+    "{count} questions",
+    "{count} preguntas",
+    "{count} Fragen",
+    "{count} soru"
+  ],
+  [
+    "يُغلق في",
+    "Closes on",
+    "Cierra el",
+    "Schließt am",
+    "Kapanış"
+  ],
+  [
+    "سؤال إلزامي",
+    "Required question",
+    "Pregunta obligatoria",
+    "Pflichtfrage",
+    "Zorunlu soru"
+  ],
+  [
+    "تقدّم الإجابات",
+    "Response progress",
+    "Progreso de respuestas",
+    "Antwortfortschritt",
+    "Yanıt ilerlemesi"
+  ],
+  [
+    "{done} من {total}",
+    "{done} of {total}",
+    "{done} de {total}",
+    "{done} von {total}",
+    "{total} sorudan {done}"
+  ],
+  [
+    "الأسئلة الإلزامية المتبقية: {count}",
+    "Required questions remaining: {count}",
+    "Preguntas obligatorias pendientes: {count}",
+    "Verbleibende Pflichtfragen: {count}",
+    "Kalan zorunlu sorular: {count}"
+  ],
+  [
+    "هذا السؤال إلزامي",
+    "This question is required",
+    "Esta pregunta es obligatoria",
+    "Diese Frage ist erforderlich",
+    "Bu soru zorunludur"
+  ],
+  [
+    "اسحب الملف هنا أو اختر من جهازك",
+    "Drop a file here or choose one from your device",
+    "Suelta un archivo aquí o elígelo de tu dispositivo",
+    "Ziehe eine Datei hierher oder wähle eine aus",
+    "Dosyayı buraya bırak veya cihazından seç"
+  ],
+  [
+    "لا تُرسل كلمات مرور أو بيانات بنكية عبر هذا النموذج.",
+    "Do not submit passwords or bank details through this form.",
+    "No envíes contraseñas ni datos bancarios con este formulario.",
+    "Sende keine Passwörter oder Bankdaten über dieses Formular.",
+    "Bu formda parola veya banka bilgisi paylaşma."
+  ],
+  [
+    "شكرًا لك، وصلتنا إجابتك.",
+    "Thank you, we received your response.",
+    "Gracias, recibimos tu respuesta.",
+    "Danke, deine Antwort ist eingegangen.",
+    "Teşekkürler, yanıtını aldık."
+  ],
+  [
+    "إرسال إجابة أخرى",
+    "Submit another response",
+    "Enviar otra respuesta",
+    "Weitere Antwort senden",
+    "Başka bir yanıt gönder"
+  ],
+  [
+    "صُنع بواسطة",
+    "Made with",
+    "Creado con",
+    "Erstellt mit",
+    "Oluşturan"
+  ],
+  [
+    "أنشئ نموذجك مجانًا",
+    "Create your form for free",
+    "Crea tu formulario gratis",
+    "Erstelle kostenlos dein Formular",
+    "Formunu ücretsiz oluştur"
+  ]
+]) translations.set(row[0], row);
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';
 

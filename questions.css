@@ -904,6 +904,22 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
   .nav .brand-mark { width:1.8rem; height:1.8rem; }
 }
 
+.official-logo { display:block; width:clamp(6.5rem,14vw,8.75rem); height:auto; }
+.brand > .official-symbol { display:none; object-fit:contain; background:#fff; padding:.25rem; }
+:is(.sidebar .brand,.auth-brand,.landing-footer,.survey-credit-brand) .official-logo {
+  background:#172361; border-radius:8px; padding:.18rem .35rem;
+}
+.survey-credit-brand .official-logo { width:6.25rem; }
+#appView.workspace-compact .sidebar .brand > .official-symbol { display:block; }
+@media(max-width:800px) {
+  #appView.workspace-compact .sidebar .brand > .official-symbol { display:none; }
+  #appView .sidebar .brand .official-logo { width:min(100%,7.25rem); }
+}
+@media(max-width:520px) {
+  #homeNavigation .brand > .official-logo { display:none; }
+  #homeNavigation .brand > .official-symbol { display:block; }
+}
+
 @media(max-width:800px) {
   #appView .sidebar {
     display:grid;

@@ -2406,8 +2406,46 @@ function renderResponse(response, number, includeDate = true) {
 
 function responseAttachment(responseId, questionId, value, label) {
   if (typeof value?.attachment_name !== 'string') return escapeHtml(label);
-  return `<button type="button" class="btn soft attachment-download" data-attachment-response="${escapeHtml(responseId)}"
-    data-attachment-question="${escapeHtml(String(questionId))}">${translate('تنزيل المرفق')} · <bdi>${escapeHtml(value.attachment_name)}</bdi></button>`;
+  const attributes = `data-attachment-response="${escapeHtml(responseId)}" data-attachment-question="${escapeHtml(String(questionId))}"`;
+  return `<div class="attachment-actions"><bdi>${escapeHtml(value.attachment_name)}</bdi>
+    <button type="button" class="btn soft" ${attributes} data-attachment-preview>${translate('معاينة المرفق')}</button>
+    <button type="button" class="btn soft" ${attributes}>${translate('تنزيل المرفق')}</button></div>`;
+}
+
+function previewAttachment(bytes, { file_name, file_type }) {
+  if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file_type)) return false;
+  const url = URL.createObjectURL(new Blob([bytes], { type: file_type }));
+  const dialog = document.createElement('dialog');
+  dialog.className = 'attachment-preview-dialog';
+  dialog.setAttribute('aria-label', translate('معاينة المرفق'));
+  const heading = document.createElement('h2');
+  heading.dir = 'auto';
+  heading.textContent = file_name;
+  const preview = document.createElement(file_type === 'application/pdf' ? 'iframe' : 'img');
+  if (preview.tagName === 'IFRAME') preview.title = file_name;
+  else preview.alt = file_name;
+  preview.src = url;
+  const actions = document.createElement('div');
+  actions.className = 'attachment-preview-actions';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'btn soft';
+  close.textContent = translate('إغلاق');
+  close.addEventListener('click', () => dialog.close());
+  const download = document.createElement('a');
+  download.className = 'btn soft';
+  download.href = url;
+  download.download = file_name;
+  download.textContent = translate('تنزيل المرفق');
+  actions.append(close, download);
+  dialog.append(heading, preview, actions);
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    URL.revokeObjectURL(url);
+  }, { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+  return true;
 }
 
 document.addEventListener('click', async event => {
@@ -2416,11 +2454,15 @@ document.addEventListener('click', async event => {
   button.disabled = true;
   try {
     const { data, error } = await backend.from('forma_response_attachments')
-      .select('file_name,file_base64')
+      .select('file_name,file_type,file_base64')
       .eq('response_id', button.dataset.attachmentResponse)
       .eq('question_id', button.dataset.attachmentQuestion).single();
     if (error) throw error;
     const bytes = Uint8Array.from(atob(data.file_base64), char => char.charCodeAt(0));
+    if (button.hasAttribute('data-attachment-preview')) {
+      if (button.isConnected && !previewAttachment(bytes, data)) toast(translate('معاينة المرفق غير متاحة.'));
+      return;
+    }
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
     const link = document.createElement('a');
     link.href = url;

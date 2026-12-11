@@ -331,6 +331,8 @@ for (const row of [
   ['مشاركة ملف الردود', 'Share response file', 'Compartir archivo de respuestas', 'Antwortdatei teilen', 'Yanıt dosyasını paylaş'],
   ['رفع مرفق', 'File upload', 'Subir archivo', 'Datei-Upload', 'Dosya yükleme'],
   ['تنزيل المرفق', 'Download attachment', 'Descargar archivo', 'Anhang herunterladen', 'Eki indir'],
+  ['معاينة المرفق', 'Preview attachment', 'Previsualizar archivo', 'Anhang ansehen', 'Eki önizle'],
+  ['معاينة المرفق غير متاحة.', 'Attachment preview is unavailable.', 'La vista previa no está disponible.', 'Die Vorschau ist nicht verfügbar.', 'Ek önizlemesi kullanılamıyor.'],
   ['PDF أو PNG أو JPG · الحد الإجمالي 2 ميغابايت', 'PDF, PNG or JPG · 2 MB total', 'PDF, PNG o JPG · 2 MB en total', 'PDF, PNG oder JPG · insgesamt 2 MB', 'PDF, PNG veya JPG · toplam 2 MB'],
   ['تحقق من نوع المرفقات وحجمها قبل الإرسال.', 'Check file types and size before sending.', 'Comprueba el tipo y el tamaño de los archivos.', 'Prüfe Dateitypen und Größe.', 'Dosya türlerini ve boyutunu kontrol et.'],
   ['تعذر إرسال الإجابات. حاول مرة أخرى.', 'Could not submit the responses. Try again.', 'No se pudieron enviar las respuestas. Inténtalo de nuevo.', 'Die Antworten konnten nicht gesendet werden. Versuche es erneut.', 'Yanıtlar gönderilemedi. Tekrar dene.'],

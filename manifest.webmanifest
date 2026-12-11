@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "FORMA",
+  "short_name": "FORMA",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#2336c7",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "brand/app-icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "brand/app-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "brand/app-icon-1024.png", "sizes": "1024x1024", "type": "image/png" }
+  ]
+}

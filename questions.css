@@ -913,9 +913,13 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
 }
 
 .official-logo { display:block; width:clamp(6.5rem,14vw,8.75rem); height:auto; }
-.brand > .official-symbol { display:none; object-fit:contain; background:#fff; padding:.25rem; }
-:is(.sidebar .brand,.auth-brand,.landing-footer,.survey-credit-brand) .official-logo {
-  background:#172361; border-radius:8px; padding:.18rem .35rem;
+.brand > .official-symbol { display:none; object-fit:contain; background:transparent; padding:.2rem; }
+#appView.workspace-dark .sidebar .official-logo { content:url("brand/horizontal-dark.svg"); }
+#appView.workspace-dark .sidebar .official-symbol { content:url("brand/symbol-mono-white.svg"); }
+.landing-demo .preview-top .official-logo { width:5.5rem; }
+@media print {
+  .official-logo { content:url("brand/horizontal-mono-black.svg") !important; }
+  .official-symbol { content:url("brand/symbol-mono-black.svg") !important; }
 }
 .survey-credit-brand .official-logo { width:6.25rem; }
 #appView.workspace-compact .sidebar .brand > .official-symbol { display:block; }

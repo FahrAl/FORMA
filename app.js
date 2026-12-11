@@ -1017,58 +1017,77 @@ function templateQuestions(key) {
 }
 
 const templateMetadata = [
-    ['الأعمال', 'قِس رضا العملاء واعرف ما يحتاج إلى تحسين.', '★'],
-    ['الفعاليات', 'اجمع بيانات الحضور وتفضيلات المشاركة.', '◇'],
-    ['التوظيف', 'استقبل طلبات الوظائف والخبرات وروابط السير الذاتية.', '▤'],
-    ['التوظيف', 'تعرّف على احتياجات الفريق وجودة بيئة العمل.', '♙'],
-    ['الأعمال', 'اجمع تفاصيل الخدمة المطلوبة والموعد المناسب.', '✓'],
-    ['التعليم', 'اختبر المعرفة بأسئلة اختيار من متعدد.', '?'],
+  ['تجربة العملاء', 'قِس رضا العملاء واعرف ما يحتاج إلى تحسين.', 'blue', 'm12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z'],
+  ['الفعاليات', 'اجمع بيانات الحضور وتفضيلات المشاركة.', 'amber', 'M4 6h16v15H4z M8 3v6m8-6v6M4 11h16'],
+  ['الموارد البشرية', 'استقبل طلبات الوظائف والخبرات وروابط السير الذاتية.', 'green', 'M3 7h18v13H3z M8 7V4h8v3M3 12h18'],
+  ['الموارد البشرية', 'تعرّف على احتياجات الفريق وجودة بيئة العمل.', 'green', workspaceIcons.users],
+  ['الخدمات', 'اجمع تفاصيل الخدمة المطلوبة والموعد المناسب.', 'amber', workspaceIcons.forms],
+  ['التعليم', 'اختبر المعرفة بأسئلة اختيار من متعدد.', 'blue', 'm3 9 9-5 9 5-9 5z M6 11v6c3 3 9 3 12 0v-6'],
 ];
 
-$('#landingTemplates').innerHTML = Object.entries(formTemplates).map(([key, items], index) => {
-  const [, description, icon] = templateMetadata[index];
-  const sample = templateQuestions(key)[0];
-  return `<article class="landing-template-card">
-    <div class="landing-template-sample" aria-hidden="true"><span class="landing-icon">${icon}</span><bdi>${escapeHtml(sample.title)}</bdi><i></i></div>
-    <h3>${translate(key)}</h3><p>${translate(description)}</p>
-    <button type="button" class="btn soft" data-landing-template="${escapeHtml(key)}">${translate('استخدم القالب')} <span aria-hidden="true">←</span></button>
-  </article>`;
-}).join('');
-
-function showTemplates() {
+function mountTemplateGallery(container, landing = false) {
   const categories = [...new Set(templateMetadata.map(([category]) => category))];
-  const dashboard = $('#dashboard');
-  dashboard.innerHTML = `<section aria-label="${translate('القوالب')}">
-    <p>${translate('اختر قالبًا جاهزًا وعاينه قبل تخصيصه.')}</p>
-    <div class="view-toolbar">
-      <label>${translate('البحث')} <input type="search" data-template-search></label>
-      <label>${translate('التصنيف')} <select data-template-category><option value="">${translate('الكل')}</option>
-        ${categories.map(category => `<option>${translate(category)}</option>`).join('')}</select></label>
+  const numbers = new Intl.NumberFormat(locale);
+  let categoryFilter = '';
+  container.innerHTML = `
+    <div class="template-gallery-controls">
+      <div class="template-filters" role="group" aria-label="${translate('التصنيف')}">
+        ${['', ...categories].map(category => `<button type="button" data-template-category="${escapeHtml(category)}" aria-pressed="${!category}">${translate(category || 'الكل')}</button>`).join('')}
+      </div>
+      ${landing ? '' : `<label class="template-search">${translate('البحث')} <input type="search" data-template-search></label>`}
     </div>
-    <div class="template-page"></div>
-  </section>`;
+    <div class="template-gallery-grid"></div>`;
+  const search = $('[data-template-search]', container);
+  const grid = $('.template-gallery-grid', container);
   const update = () => {
-    const query = $('[data-template-search]', dashboard).value.trim().toLocaleLowerCase(locale);
-    const categoryFilter = $('[data-template-category]', dashboard).value;
+    const query = (search?.value ?? '').trim().toLocaleLowerCase(locale);
     const cards = Object.entries(formTemplates).map(([key, items], index) => {
-      const [category, description, icon] = templateMetadata[index];
-      if (categoryFilter && categoryFilter !== translate(category)) return '';
-      if (!`${translate(key)} ${translate(description)}`.toLocaleLowerCase(locale).includes(query)) return '';
-      return `<article class="form-card template-card"><span class="template-icon" aria-hidden="true">${icon}</span>
-        <h3>${translate(key)}</h3><p>${translate(description)}</p>
-        <p><bdi>${items.length}</bdi> ${translate('الأسئلة')} · ${translate('قرابة دقيقتين')}</p>
-        <div class="form-actions"><button type="button" class="btn primary" data-template="${escapeHtml(key)}">${translate('استخدم القالب')}</button>
+      const [category, description, tone, icon] = templateMetadata[index];
+      if (categoryFilter && categoryFilter !== category) return '';
+      if (!`${translate(key)} ${translate(description)} ${translate(category)}`.toLocaleLowerCase(locale).includes(query)) return '';
+      const questions = templateQuestions(key);
+      const first = questions[0];
+      const sample = first.type === 'rating'
+        ? `<div class="template-sample-rating">${['رائعة', 'جيدة', 'مقبولة', 'ضعيفة'].map(label => `<span>${translate(label)}</span>`).join('')}</div>`
+        : `<div class="template-sample-fields">${(first.options ?? questions.slice(0, 2).map(item => item.title)).slice(0, 2)
+          .map(label => `<span dir="auto">${escapeHtml(label)}</span>`).join('')}</div>`;
+      return `<article class="template-gallery-card" data-template-tone="${tone}">
+        <div class="template-thumbnail" aria-hidden="true"><div class="template-sample">
+          <div class="template-sample-heading"><bdi>${escapeHtml(first.title)}</bdi><bdi>${numbers.format(1)} / ${numbers.format(items.length)}</bdi></div>
+          ${sample}</div></div>
+        <h3><span class="template-gallery-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="${icon}"/></svg></span>${translate(key)}</h3>
+        <p>${translate(description)}</p>
+        <p class="template-gallery-meta"><bdi>${numbers.format(items.length)}</bdi> ${translate('الأسئلة')} · ${translate('قرابة دقيقتين')}</p>
+        <div class="template-gallery-actions"><button type="button" class="btn primary" ${landing ? 'data-landing-template' : 'data-template'}="${escapeHtml(key)}">${translate('استخدم القالب')}</button>
         <button type="button" class="btn soft" data-preview-template="${escapeHtml(key)}">${translate('معاينة')}</button></div></article>`;
     }).join('');
-    $('.template-page', dashboard).innerHTML = cards || `<p class="empty">${translate('لا توجد نتائج مطابقة.')}</p>`;
+    grid.innerHTML = cards || `<p class="empty">${translate('لا توجد نتائج مطابقة.')}</p>`;
   };
-  $('[data-template-search]', dashboard).addEventListener('input', update);
-  $('[data-template-category]', dashboard).addEventListener('change', update);
-  $('.template-page', dashboard).addEventListener('click', event => {
+  search?.addEventListener('input', update);
+  $('.template-filters', container).addEventListener('click', event => {
+    const button = event.target.closest('[data-template-category]');
+    if (!button) return;
+    categoryFilter = button.dataset.templateCategory;
+    for (const filter of $$('[data-template-category]', container)) {
+      filter.setAttribute('aria-pressed', String(filter === button));
+    }
+    update();
+  });
+  grid.addEventListener('click', event => {
     const key = event.target.closest('[data-preview-template]')?.dataset.previewTemplate;
     if (key) preview(null, { title: translate(key), questions: templateQuestions(key) });
   });
   update();
+}
+
+mountTemplateGallery($('#landingTemplates'), true);
+
+function showTemplates() {
+  const dashboard = $('#dashboard');
+  dashboard.innerHTML = `<section class="workspace-template-gallery" aria-label="${translate('القوالب')}">
+    <p>${translate('اختر قالبًا جاهزًا وعاينه قبل تخصيصه.')}</p><div data-template-gallery></div>
+  </section>`;
+  mountTemplateGallery($('[data-template-gallery]', dashboard));
 }
 
 const availability = $('#formAvailability');

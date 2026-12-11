@@ -578,6 +578,24 @@ for (const row of [
   ["أسئلة","questions","preguntas","Fragen","soru"],
 ]) translations.set(row[0], row);
 
+for (const row of [
+  ["تصفية","Filters","Filtros","Filter","Filtreler"],
+  ["الفترة","Period","Período","Zeitraum","Dönem"],
+  ["اليوم","Today","Hoy","Heute","Bugün"],
+  ["آخر 7 أيام","Last 7 days","Últimos 7 días","Letzte 7 Tage","Son 7 gün"],
+  ["آخر 30 يومًا","Last 30 days","Últimos 30 días","Letzte 30 Tage","Son 30 gün"],
+  ["ملخص","Summary","Resumen","Übersicht","Özet"],
+  ["لا توجد إجابات اختيارية لعرض ملخصها.","No choice answers to summarize.","No hay respuestas de opción para resumir.","Keine Auswahlantworten für die Übersicht.","Özetlenecek seçim yanıtı yok."],
+  ["قد تختلف بعض الأسئلة عن وقت إرسال الرد.","Some questions may have changed since this response was submitted.","Algunas preguntas pueden haber cambiado desde el envío.","Einige Fragen wurden möglicherweise seit dem Absenden geändert.","Yanıt gönderildikten sonra bazı sorular değişmiş olabilir."],
+  ["نشر التحديثات","Publish updates","Publicar cambios","Änderungen veröffentlichen","Güncellemeleri yayımla"],
+  ["نوع السؤال","Question type","Tipo de pregunta","Fragetyp","Soru türü"],
+  ["نسخ السؤال","Duplicate question","Duplicar pregunta","Frage duplizieren","Soruyu çoğalt"],
+  ["نقل لأعلى","Move up","Subir","Nach oben","Yukarı taşı"],
+  ["نقل لأسفل","Move down","Bajar","Nach unten","Aşağı taşı"],
+  ["اختيار صورة","Choose image","Elegir imagen","Bild auswählen","Görsel seç"],
+  ["جارٍ تحميل المستخدمين…","Loading users…","Cargando usuarios…","Benutzer werden geladen…","Kullanıcılar yükleniyor…"],
+]) translations.set(row[0], row);
+
 let savedLocale;
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';

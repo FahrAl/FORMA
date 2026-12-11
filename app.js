@@ -261,7 +261,7 @@ function showWorkspaceTab(tab) {
   const heading = $('#workspacePageTitle');
   heading.textContent = tab.dataset.label;
   heading.tabIndex = -1;
-  $('.app-head .search').classList.toggle('hidden', tab.dataset.tab === 'support');
+  $('.app-head .search').classList.toggle('hidden', tab.dataset.tab !== 'forms');
   $('#workspaceWelcome').hidden = tab.dataset.tab !== 'forms';
   $('.sidebar').classList.remove('navigation-open');
   navigationToggle.setAttribute('aria-expanded', String(!mobileNavigation.matches && !$('#appView').classList.contains('workspace-compact')));
@@ -356,7 +356,7 @@ async function showPlatformDashboard() {
   ];
   panel.innerHTML = `
     <header class="platform-heading">
-      <div><h2>${translate('إدارة المنصة')}</h2><p>${translate('نظرة عامة على نشاط FORMA')}</p></div>
+      <div><p>${translate('نظرة عامة على نشاط FORMA')}</p></div>
       <button class="btn soft" data-refresh-platform>${translate('تحديث المؤشرات')}</button>
     </header>
     <div class="platform-kpis">${cards.map(([label, value, sub, subValue]) => `
@@ -835,11 +835,11 @@ function renderDashboard(filter = '') {
 
   $('#dashboard').innerHTML = `
     <section class="forms-dashboard">
-      <section class="new-form-section">
+      ${cloudForms.length < 3 ? `<section class="new-form-section">
         <h2>${translate('ابدأ نموذجًا جديدًا')}</h2>
         <button class="new-form-tile" data-action="newForm"><span aria-hidden="true">+</span>${translate('نموذج فارغ')}</button>
         <button type="button" class="btn soft" data-open-templates>${translate('القوالب')}</button>
-      </section>
+      </section>` : ''}
       <ul class="forms-counts dashboard-counts">${stats.map(([label, value, icon]) => `
         <li><span class="dashboard-count-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="${icon}"/></svg></span>
           <div><strong><bdi>${count.format(value)}</bdi></strong><span>${translate(label)}</span></div></li>
@@ -848,13 +848,14 @@ function renderDashboard(filter = '') {
         <h2>${translate(viewingArchive ? 'الأرشيف' : 'أحدث النماذج')}</h2>
         <button class="btn soft" type="button" data-toggle-archive>${translate(viewingArchive ? 'نماذجي' : 'الأرشيف')}</button>
       </header>
-      ${forms.length ? `<div class="forms-grid">${forms.map(form => {
+      ${forms.length ? `<div class="forms-grid ${forms.length === 1 ? 'single-form-grid' : ''}">${forms.map(form => {
         const closed = form.closes_at && new Date(form.closes_at) <= new Date();
         const state = !form.published ? 'مسودة' : closed ? 'مغلق' : 'منشور';
         const metrics = [
           ...(canInWorkspace('responses') ? [['الردود', form.responses ?? 0]] : []),
           ['الأسئلة', form.questions.length],
-          ['أسئلة إلزامية', form.questions.filter(question => question.required).length],
+          ...(form.questions.some(question => question.required) && form.questions.some(question => !question.required)
+            ? [['أسئلة إلزامية', form.questions.filter(question => question.required).length]] : []),
         ];
         return `<article class="form-card dashboard-form">
           <dl class="form-card-metrics">
@@ -862,7 +863,7 @@ function renderDashboard(filter = '') {
           </dl>
           <header><h3 dir="auto">${escapeHtml(form.title)}</h3><span class="form-state ${form.published && !closed ? 'is-open' : ''}">${translate(state)}</span></header>
           <p>${translate('آخر تعديل')} <time datetime="${escapeHtml(form.updated_at)}">${formatWorkspaceDate(form.updated_at)}</time></p>
-          ${canInWorkspace('responses') && responses ? `<label class="form-response-share">${translate('حصة النموذج من الردود')}
+          ${canInWorkspace('responses') && responses && cloudForms.filter(item => item.responses > 0).length > 1 ? `<label class="form-response-share">${translate('حصة النموذج من الردود')}
             <progress max="${responses}" value="${form.responses ?? 0}"></progress></label>` : ''}
           <div class="form-actions dashboard-actions">
             <button type="button" class="dashboard-edit" data-edit="${form.id}">${translate('تعديل')}</button>
@@ -988,7 +989,7 @@ $('#deleteFormPrompt').addEventListener('submit', async event => {
     pendingDeletion = null;
     deleteDialog.close();
     renderDashboard($('#searchForms').value);
-    $('#dashboard [data-action="newForm"]').focus();
+    ($('#dashboard [data-action="newForm"]') ?? $('.sidebar [data-action="newForm"]'))?.focus();
     toast(translate('تم حذف النموذج'));
   } catch (error) {
     console.error(error);
@@ -1221,43 +1222,16 @@ function openAiTemplate() {
 
 const availability = $('#formAvailability');
 const deadlinePicker = $('#formDeadlineField');
-const deadlineControls = ['Year', 'Month', 'Day', 'Hour', 'Minute'].map(part => $(`#deadline${part}`));
-const [deadlineYear, deadlineMonth, deadlineDay, deadlineHour, deadlineMinute] = deadlineControls;
+const deadlineDateTime = $('#deadlineDateTime');
 const deadlineError = $('#deadlineError');
 for (const option of availability.options) option.textContent = translate(option.textContent);
 
 availability.addEventListener('change', updateDeadlineField);
-deadlinePicker.addEventListener('change', event => {
-  if (event.target === deadlineYear || event.target === deadlineMonth) populateDeadlineDays();
-  deadlineError.textContent = '';
-});
-
-function populateDeadlineSelect(select, start, end, format = value => value) {
-  select.replaceChildren(...Array.from({ length: end - start + 1 }, (_, index) => {
-    const value = start + index;
-    return new Option(format(value), value);
-  }));
-}
-
-function populateDeadlineDays(selected = Number(deadlineDay.value)) {
-  const lastDay = new Date(Number(deadlineYear.value), Number(deadlineMonth.value), 0).getDate();
-  populateDeadlineSelect(deadlineDay, 1, lastDay);
-  deadlineDay.value = Math.min(Math.max(1, selected), lastDay);
-}
+deadlineDateTime.addEventListener('input', () => { deadlineError.textContent = ''; });
 
 function initializeDeadline(date) {
-  const year = new Date().getFullYear();
-  const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long' });
-  const twoDigits = value => String(value).padStart(2, '0');
-  populateDeadlineSelect(deadlineYear, year, Math.max(year + 10, date.getFullYear()));
-  populateDeadlineSelect(deadlineMonth, 1, 12, month => monthFormat.format(new Date(year, month - 1, 1)));
-  populateDeadlineSelect(deadlineHour, 0, 23, twoDigits);
-  populateDeadlineSelect(deadlineMinute, 0, 59, twoDigits);
-  deadlineYear.value = date.getFullYear();
-  deadlineMonth.value = date.getMonth() + 1;
-  populateDeadlineDays(date.getDate());
-  deadlineHour.value = date.getHours();
-  deadlineMinute.value = date.getMinutes();
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  deadlineDateTime.value = local.toISOString().slice(0, 16);
 }
 
 function updateDeadlineField() {
@@ -1286,6 +1260,8 @@ function setBuilderSaveStatus(state) {
     error: 'تعذّر الحفظ',
   };
   status.textContent = translate(messages[state]);
+  const publish = $('.builder-head [data-action="publishForm"]');
+  publish.textContent = translate(cloudForms.some(form => form.id === editing && form.published) ? 'نشر التحديثات' : 'نشر');
 }
 
 function markBuilderDirty() {
@@ -1313,6 +1289,7 @@ function setCoverImage(source) {
   else preview.removeAttribute('src');
   $('#removeCoverImage').hidden = !coverImage;
   coverInput.value = '';
+  if (!$('#builderAppearancePane').hidden) updateThemePreview();
 }
 
 coverInput.addEventListener('change', async () => {
@@ -1398,6 +1375,17 @@ function renderThemeControls() {
   applyTheme($('#builderDialog'), formTheme);
 }
 
+function updateThemePreview() {
+  const preview = $('#themeLivePreview');
+  applyTheme(preview, formTheme);
+  const title = $('#formTitle').value.trim() || translate('نموذج بلا عنوان');
+  preview.innerHTML = `<div>
+    ${coverImage ? `<img src="${escapeHtml(coverImage)}" alt="">` : ''}
+    <strong dir="auto">${escapeHtml(title)}</strong>
+    <p dir="auto">${escapeHtml(questions[0]?.title || translate('نص السؤال'))}</p>
+    <span>${translate('إرسال الإجابات')}</span></div>`;
+}
+
 $('#themeControls').addEventListener('change', event => {
   const key = event.target.dataset.themeField;
   if (!Object.hasOwn(themeChoices, key) || !Object.hasOwn(themeChoices[key], event.target.value)) return;
@@ -1405,12 +1393,14 @@ $('#themeControls').addEventListener('change', event => {
   $('#themeStatus').textContent = '';
   markBuilderDirty();
   applyTheme($('#builderDialog'), formTheme);
+  updateThemePreview();
 });
 
 $('#resetTheme').addEventListener('click', () => {
   formTheme = { ...defaultTheme };
   $('#themeStatus').textContent = '';
   renderThemeControls();
+  updateThemePreview();
   markBuilderDirty();
 });
 
@@ -1444,7 +1434,7 @@ async function openBuilder(id = null, title = null, template = null, duplicate =
   $('#formTitle').value = duplicate ? `${translate('نسخة من')} ${duplicate.title}`.slice(0, 250)
     : savedForm?.title || title || translate('نموذج بلا عنوان');
   syncBuilderTitle();
-  $('#welcomeTitle').value = savedForm?.welcome ?? '';
+  $('#welcomeTitle').value = savedForm?.welcome?.trim() === $('#formTitle').value.trim() ? '' : savedForm?.welcome ?? '';
   $('#welcomeDesc').value = savedForm?.desc ?? '';
   setCoverImage(savedForm?.cover_image);
   formTheme = normalizeTheme(savedForm?.theme);
@@ -1469,6 +1459,7 @@ function selectBuilderPanel(panel) {
   $('#builderResponsesPane').hidden = panel !== 'responses';
   $('#builderSettingsPane').hidden = panel !== 'settings';
   $('#builderAppearancePane').hidden = panel !== 'appearance';
+  if (panel === 'appearance') updateThemePreview();
 }
 
 $('.builder-tabs').addEventListener('click', event => {
@@ -1528,9 +1519,17 @@ $('#newFormNameForm').addEventListener('submit', event => {
 });
 function renderQuestions() {
   $('#questions').innerHTML = questions.map((question, index) => `
-    <div class="question">
-      <button class="delete-q" data-delete-q="${question.id}">${translate("حذف")}</button>
-      <small>${translate('السؤال')} ${index + 1} · ${typeName(question.type)}</small>
+    <div class="question" data-question-card="${question.id}">
+      <div class="question-toolbar"><small>${translate('السؤال')} ${index + 1} · ${typeName(question.type)}</small>
+      <span class="question-grip" draggable="true" data-question-grip="${question.id}" aria-hidden="true">⠿</span>
+      <details class="question-menu"><summary aria-label="${translate('المزيد')}">⋯</summary>
+        <div><label>${translate('نوع السؤال')}<select data-question-type="${question.id}">
+          ${['text','long','choice','rating','email','date','file'].map(type => `<option value="${type}" ${question.type === type ? 'selected' : ''}>${typeName(type)}</option>`).join('')}
+        </select></label>
+        <button type="button" data-question-copy="${question.id}">${translate('نسخ السؤال')}</button>
+        <button type="button" data-question-move="${question.id}" data-direction="-1" ${index === 0 ? 'disabled' : ''}>${translate('نقل لأعلى')}</button>
+        <button type="button" data-question-move="${question.id}" data-direction="1" ${index === questions.length - 1 ? 'disabled' : ''}>${translate('نقل لأسفل')}</button>
+        <button type="button" class="question-remove" data-delete-q="${question.id}">${translate('حذف')}</button></div></details></div>
       <input data-q-title="${question.id}" value="${escapeHtml(question.title)}" aria-label="${translate('نص السؤال')}">
       ${question.type === 'choice' ? renderChoiceOptions(question) : ''}
       <label class="question-required">
@@ -1550,7 +1549,7 @@ function renderChoiceOptions(question) {
         <input id="choice-${question.id}-${index}" data-choice-question="${question.id}" data-choice-index="${index}"
           value="${escapeHtml(option)}" aria-label="${translate('الخيار رقم {number}').replace('{number}', index + 1)}">
         <button type="button" class="btn soft option-remove" data-choice-remove="${question.id}" data-choice-index="${index}"
-          ${options.length === 1 ? 'disabled' : ''}>${translate('حذف الخيار')}</button>
+          aria-label="${translate('حذف الخيار')}" ${options.length === 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6m4-6v6"/></svg></button>
       </div>`).join('')}
     <button type="button" class="btn soft option-add" data-choice-add="${question.id}">${translate('إضافة خيار')}</button>
   </div>`;
@@ -1576,6 +1575,62 @@ $('#questions').addEventListener('click', event => {
   renderQuestions();
   document.getElementById(`choice-${question.id}-${focusIndex}`)?.focus();
 });
+
+function moveBuilderQuestion(from, to) {
+  if (from < 0 || to < 0 || to >= questions.length || from === to) return;
+  const [question] = questions.splice(from, 1);
+  questions.splice(to, 0, question);
+  markBuilderDirty();
+  renderQuestions();
+  $(`[data-question-card="${question.id}"] summary`)?.focus();
+}
+
+const builderQuestions = $('#questions');
+builderQuestions.addEventListener('click', event => {
+  const button = event.target.closest('[data-question-copy],[data-question-move]');
+  if (!button || button.disabled || saving) return;
+  const id = button.dataset.questionCopy ?? button.dataset.questionMove;
+  const index = questions.findIndex(question => String(question.id) === id);
+  if (index < 0) return;
+  if (button.dataset.questionMove) {
+    moveBuilderQuestion(index, index + Number(button.dataset.direction));
+    return;
+  }
+  const copy = { ...structuredClone(questions[index]), id: crypto.randomUUID() };
+  questions.splice(index + 1, 0, copy);
+  markBuilderDirty();
+  renderQuestions();
+  $(`[data-q-title="${copy.id}"]`)?.focus();
+});
+builderQuestions.addEventListener('change', event => {
+  const field = event.target.closest('[data-question-type]');
+  if (!field || saving) return;
+  const question = questions.find(item => String(item.id) === field.dataset.questionType);
+  if (!question || !typeName(field.value)) return;
+  question.type = field.value;
+  markBuilderDirty();
+  renderQuestions();
+  $(`[data-question-card="${question.id}"] summary`)?.focus();
+});
+let draggedQuestionId = null;
+builderQuestions.addEventListener('dragstart', event => {
+  draggedQuestionId = event.target.closest('[data-question-grip]')?.dataset.questionGrip ?? null;
+  if (draggedQuestionId) event.dataTransfer.setData('text/plain', draggedQuestionId);
+});
+builderQuestions.addEventListener('dragover', event => {
+  if (draggedQuestionId && event.target.closest('[data-question-card]')) event.preventDefault();
+});
+builderQuestions.addEventListener('drop', event => {
+  const card = event.target.closest('[data-question-card]');
+  if (!draggedQuestionId || !card) return;
+  event.preventDefault();
+  if (!saving) moveBuilderQuestion(
+    questions.findIndex(item => String(item.id) === draggedQuestionId),
+    questions.findIndex(item => String(item.id) === card.dataset.questionCard),
+  );
+  draggedQuestionId = null;
+});
+builderQuestions.addEventListener('dragend', () => { draggedQuestionId = null; });
 function typeName(t){return({text:translate('إجابة قصيرة'),long:translate('إجابة طويلة'),choice:translate('اختيار متعدد'),rating:translate('تقييم'),email:translate('بريد إلكتروني'),date:translate('تاريخ'),file:translate('رفع مرفق')})[t]}
 async function saveForm(publish = false) {
   if (saving || coverLoading || !account) return false;
@@ -1583,12 +1638,10 @@ async function saveForm(publish = false) {
   const existing = cloudForms.find(form => form.id === editing);
   let closesAt = null;
   if (availability.value === 'scheduled') {
-    const [year, month, day, hour, minute] = deadlineControls.map(select => Number(select.value));
-    const date = new Date(year, month - 1, day, hour, minute);
+    const date = new Date(deadlineDateTime.value);
     if (!(date > new Date())) {
-      deadlinePicker.open = true;
       deadlineError.textContent = translate('اختر موعد إغلاق في المستقبل.');
-      deadlineYear.focus();
+      deadlineDateTime.focus();
       return false;
     }
     closesAt = date.toISOString();
@@ -1981,7 +2034,8 @@ function planPrice(plan, prominent = false) {
 }
 
 function renderPlans(inSettings = false) {
-  return `<div class="plans-grid">${subscriptionPlans.map(plan => `
+  const visiblePlans = inSettings && !billingEnabled ? subscriptionPlans.filter(plan => plan.key === billingPlan) : subscriptionPlans;
+  return `<div class="plans-grid">${visiblePlans.map(plan => `
     <article class="plan-card ${inSettings && plan.key === billingPlan ? 'is-current' : ''}" data-plan-key="${plan.key}">
       ${plan.key === 'plus' ? `<span class="status-badge plan-recommended">${translate('موصى بها')}</span>` : ''}
       <h3>${translate(plan.name)}</h3>
@@ -2022,6 +2076,7 @@ async function refreshBilling(settings) {
   const currentPlan = subscriptionPlans.find(item => item.key === billingPlan);
   $('#currentBillingPlan').textContent = translate(currentPlan.name);
   $('#settingsUpgrade').hidden = !(billingEnabled && billingPlan === 'basic');
+  $('#settingsPlanComparison').hidden = !billingEnabled;
   const subscription = plans.find(item => item.plan === billingPlan);
   $('#billingPeriod').textContent = subscription
     ? `${translate(subscription.cancel_at_period_end ? 'ينتهي في' : 'يتجدد في')} ${formatWorkspaceDate(subscription.period_end)}`
@@ -2116,7 +2171,7 @@ function showSettings() {
         </div>
         <p id="billingNotice" role="status"></p>
         <div id="settingsBillingPlans">${renderPlans(true)}</div>
-        <details class="settings-comparison landing-comparison"><summary>${translate('قارن الباقات')}</summary>${renderPlanComparison()}</details>
+        <details class="settings-comparison landing-comparison" id="settingsPlanComparison" hidden><summary>${translate('قارن الباقات')}</summary>${renderPlanComparison()}</details>
       </section>
       <section class="settings-card" id="settings-security">
         <h3>${translate('الأمان')}</h3>
@@ -2238,7 +2293,7 @@ async function showUsers() {
   const dashboard = $('#dashboard');
   dashboard.innerHTML = `
     <div class="team-grid">
-      <form class="settings-card team-user-form" data-team-user-form>
+      <form class="settings-card team-user-form" data-team-user-form hidden>
         <h3>${translate('إضافة مستخدم')}</h3>
         <p>${translate('أضف البريد الذي يستخدمه زميلك في FORMA. تظهر له مساحة العمل بعد التحقق من بريده وتسجيل الدخول.')
           .replace('FORMA', '<bdi>FORMA</bdi>')}</p>
@@ -2247,6 +2302,7 @@ async function showUsers() {
         <button class="btn primary" type="submit" disabled>${translate('إضافة مستخدم')}</button>
         <p class="team-status" role="status"></p>
       </form>
+      <section class="settings-card" id="teamPlanGate" aria-busy="true"><p role="status">${translate('جارٍ تحميل المستخدمين…')}</p></section>
       <section class="settings-card">
         <h3>${translate('مستخدمو مساحة العمل')} <bdi id="teamMemberCount"></bdi></h3>
         <div id="teamUserList" aria-busy="true"></div>
@@ -2260,15 +2316,23 @@ async function showUsers() {
   if (!list.isConnected) return;
   list.removeAttribute('aria-busy');
   if (error) {
+    $('#teamPlanGate').hidden = true;
     list.textContent = translate('تعذّر تحميل المستخدمين. تأكد من تطبيق تحديث المستخدمين في Supabase.');
     return;
   }
-  $('#teamMemberCount').textContent = `${data.length} / 3`;
+  const gate = $('#teamPlanGate');
+  gate.removeAttribute('aria-busy');
+  $('#teamMemberCount').textContent = plan === 'pro' ? `${data.length} / 3` : String(data.length);
   addForm.dataset.canInvite = String(plan === 'pro' && data.length < 3);
+  addForm.hidden = addForm.dataset.canInvite !== 'true';
+  gate.hidden = !addForm.hidden;
   if (addForm.dataset.canInvite !== 'true') {
-    $('.team-status', addForm).textContent = translate(plan === 'pro' ? 'وصلت إلى حد الأعضاء.' : 'إضافة الأعضاء متاحة في باقة برو.');
-    if (plan !== 'pro') $('.team-status', addForm).insertAdjacentHTML('afterend',
-      `<button type="button" class="btn soft" data-open-plans>${translate('عرض الباقات')}</button>`);
+    gate.innerHTML = `<h3>${translate('إضافة مستخدم')}</h3><p>${translate(plan === 'pro' ? 'وصلت إلى حد الأعضاء.' : 'إضافة الأعضاء متاحة في باقة برو.')}</p>`;
+    if (plan !== 'pro') {
+      const availability = await backend.functions.invoke('whop-checkout', { body: { action: 'status' } }).catch(() => null);
+      if (gate.isConnected && availability?.data?.enabled === true) gate.insertAdjacentHTML('beforeend',
+        `<button type="button" class="btn soft" data-open-plans>${translate('عرض الباقات')}</button>`);
+    }
   }
   const emailInput = $('input[name="email"]', addForm);
   const submit = $('button[type="submit"]', addForm);
@@ -2385,6 +2449,7 @@ async function showResponses() {
   const groups = new Map();
   const closedForms = new Set(cloudForms.filter(form => form.closes_at && new Date(form.closes_at) <= new Date()).map(form => form.id));
   const planRequest = readWorkspacePlan().catch(() => 'basic');
+  const checkoutRequest = backend.functions.invoke('whop-checkout', { body: { action: 'status' } }).catch(() => null);
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await backend.from('forma_responses')
@@ -2420,7 +2485,8 @@ async function showResponses() {
     }
     if (data.length < pageSize) break;
   }
-  const plan = await planRequest;
+  const [plan, checkout] = await Promise.all([planRequest, checkoutRequest]);
+  const canUpgrade = checkout?.data?.enabled === true;
   if (!list.isConnected || ownerId !== workspaceOwner()) return;
   list.removeAttribute('aria-busy');
   if (!groups.size) {
@@ -2429,16 +2495,21 @@ async function showResponses() {
   }
   list.innerHTML = `<div class="view-toolbar">
     <label>${translate('البحث في الردود')} <input type="search" data-response-search></label>
+    <details class="response-filters"><summary class="btn soft">${translate('تصفية')}</summary><div class="response-filter-grid">
     <label>${translate('تصفية حسب النموذج')} <select data-response-form><option value="">${translate('كل النماذج')}</option>
       ${[...groups].map(([id, group]) => `<option value="${escapeHtml(id)}">${escapeHtml(group.title)}</option>`).join('')}
     </select></label>
     <label>${translate('حالة النموذج')} <select data-response-state><option value="">${translate('الكل')}</option>
       <option value="published">${translate('منشور')}</option><option value="closed">${translate('مغلق')}</option><option value="draft">${translate('مسودة')}</option>
     </select></label>
-    <label>${translate('من تاريخ')} <input type="date" data-response-from></label>
-    <label>${translate('إلى تاريخ')} <input type="date" data-response-to></label>
-    <label>${translate('العرض')} <select data-response-view><option value="table">${translate('جدول')}</option><option value="cards">${translate('بطاقات')}</option></select></label>
+    <label>${translate('الفترة')} <select data-response-period><option value="">${translate('الكل')}</option>
+      <option value="1">${translate('اليوم')}</option><option value="7">${translate('آخر 7 أيام')}</option>
+      <option value="30">${translate('آخر 30 يومًا')}</option><option value="custom">${translate('مخصص')}</option></select></label>
+    <label data-custom-period hidden>${translate('من تاريخ')} <input type="date" data-response-from></label>
+    <label data-custom-period hidden>${translate('إلى تاريخ')} <input type="date" data-response-to></label>
+    <label>${translate('العرض')} <select data-response-view><option value="table">${translate('جدول')}</option><option value="cards">${translate('بطاقات')}</option><option value="summary">${translate('ملخص')}</option></select></label>
     <label>${translate('ترتيب الردود')} <select data-response-sort><option value="newest">${translate('الأحدث أولًا')}</option><option value="oldest">${translate('الأقدم أولًا')}</option></select></label>
+    </div></details>
   </div><div data-response-results></div>`;
   const pages = new Map();
   const selection = new Set();
@@ -2448,8 +2519,15 @@ async function showResponses() {
     const query = $('[data-response-search]', list).value.trim().toLocaleLowerCase(locale);
     const selected = $('[data-response-form]', list).value;
     const state = $('[data-response-state]', list).value;
-    const from = $('[data-response-from]', list).value;
-    const to = $('[data-response-to]', list).value;
+    const period = $('[data-response-period]', list).value;
+    const from = period === 'custom' ? $('[data-response-from]', list).value : '';
+    const to = period === 'custom' ? $('[data-response-to]', list).value : '';
+    for (const control of $$('[data-custom-period]', list)) control.hidden = period !== 'custom';
+    const since = period && period !== 'custom' ? new Date() : null;
+    if (since) {
+      since.setHours(0, 0, 0, 0);
+      since.setDate(since.getDate() - Number(period) + 1);
+    }
     const view = $('[data-response-view]', list).value;
     const sort = $('[data-response-sort]', list).value;
     results.dataset.view = view;
@@ -2458,6 +2536,7 @@ async function showResponses() {
       const filtered = group.responses.map((response, index) => ({ response, number: group.responses.length - index }))
         .filter(({ response }) => {
           const sent = new Date(response.submitted_at);
+          if (since && sent < since) return false;
           if ((from && sent < new Date(from + 'T00:00:00')) || (to && sent > new Date(to + 'T23:59:59.999'))) return false;
           if (!query) return true;
           const questions = (response.form_snapshot ?? response.forma_forms)?.questions ?? [];
@@ -2469,27 +2548,31 @@ async function showResponses() {
         });
       if (!filtered.length) return '';
       if (sort === 'oldest') filtered.reverse();
+      const columns = group.responses[0].forma_forms?.questions ?? [];
+      const tableColumns = columns.filter(question => question.title.trim()).slice(0, 3);
       const page = Math.min(pages.get(id) ?? 0, Math.ceil(filtered.length / 20) - 1);
       return `<section class="response-group" data-response-group="${escapeHtml(id)}">
         <h3><bdi>${escapeHtml(group.title)}</bdi><span>${translate('الردود')} <bdi>${filtered.length}</bdi></span>
           ${plan !== 'basic' ? `<button class="btn soft" type="button" data-export-responses>${translate('تصدير CSV')}</button>`
-            : `<button class="btn soft" type="button" data-open-plans><span aria-hidden="true">🔒</span> ${translate('تصدير CSV')} <span class="status-badge">${translate('بلس')}</span></button>`}
+            : canUpgrade ? `<button class="btn soft" type="button" data-open-plans>${translate('تصدير CSV')} <span class="status-badge">${translate('بلس')}</span></button>` : ''}
         </h3>
-        ${canDelete ? `<button class="btn soft" type="button" data-delete-responses ${filtered.some(({ response }) => selection.has(response.id)) ? '' : 'disabled'}>${translate('حذف الردود المحددة')}</button>` : ''}
-        ${view === 'table' ? `<table class="response-table"><thead><tr>
+        ${canDelete && view !== 'summary' ? `<button class="btn response-delete-selected" type="button" data-delete-responses ${group.responses.some(response => selection.has(response.id)) ? '' : 'hidden'}>${translate('حذف الردود المحددة')}</button>` : ''}
+        ${view === 'summary' ? renderResponseSummary(columns, filtered) : ''}
+        ${view === 'table' ? `<div class="response-table-wrap"><table class="response-table"><thead><tr>
           ${canDelete ? `<th scope="col" class="response-selection-cell">${translate('تحديد')}</th>` : ''}
-          <th scope="col">${translate('رقم الرد')}</th><th scope="col">${translate('وقت الإرسال')}</th>
+          <th scope="col">${translate('رقم الرد')}</th>${tableColumns.map(question => `<th scope="col" dir="auto">${escapeHtml(question.title)}</th>`).join('')}<th scope="col">${translate('وقت الإرسال')}</th>
           </tr></thead><tbody>` : ''}
-        ${filtered.slice(page * 20, page * 20 + 20).map(({ response, number }) => {
+        ${view === 'summary' ? '' : filtered.slice(page * 20, page * 20 + 20).map(({ response, number }) => {
           const checkbox = canDelete ? `<input type="checkbox" class="response-select" value="${escapeHtml(response.id)}"
             aria-label="${translate('تحديد الرد')} ${number}" ${selection.has(response.id) ? 'checked' : ''}>` : '';
           return view === 'table'
-            ? `<tr>${canDelete ? `<td class="response-selection-cell">${checkbox}</td>` : ''}<td>${renderResponse(response, number, false)}</td>
+            ? `<tr>${canDelete ? `<td class="response-selection-cell">${checkbox}</td>` : ''}<td><button type="button" class="btn soft" data-view-response="${escapeHtml(response.id)}" data-response-number="${number}" aria-label="${translate('الرد رقم')} ${number}"><bdi>${number}</bdi></button></td>
+                ${tableColumns.map(question => `<td class="response-answer-cell"><span>${escapeHtml(question.title)}</span><bdi>${escapeHtml(responseColumnValue(response, question) ?? '—')}</bdi></td>`).join('')}
                 <td><time datetime="${escapeHtml(response.submitted_at)}">${formatWorkspaceDate(response.submitted_at)}</time></td></tr>`
             : `<div class="response-row">${checkbox}${renderResponse(response, number)}</div>`;
         }).join('')}
-        ${view === 'table' ? '</tbody></table>' : ''}
-        ${filtered.length > 20 ? `<div class="response-pagination">
+        ${view === 'table' ? '</tbody></table></div>' : ''}
+        ${view !== 'summary' && filtered.length > 20 ? `<div class="response-pagination">
           <button class="btn soft" data-response-page="${page - 1}" ${page ? '' : 'disabled'}>${translate('السابق')}</button>
           <bdi>${page + 1} / ${Math.ceil(filtered.length / 20)}</bdi>
           <button class="btn soft" data-response-page="${page + 1}" ${(page + 1) * 20 < filtered.length ? '' : 'disabled'}>${translate('التالي')}</button>
@@ -2505,9 +2588,16 @@ async function showResponses() {
     else selection.delete(checkbox.value);
     const section = checkbox.closest('[data-response-group]');
     const group = groups.get(section.dataset.responseGroup);
-    $('[data-delete-responses]', section).disabled = !group.responses.some(response => selection.has(response.id));
+    $('[data-delete-responses]', section).hidden = !group.responses.some(response => selection.has(response.id));
   });
   list.addEventListener('click', event => {
+    const row = event.target.closest('[data-view-response]');
+    if (row) {
+      const group = groups.get(row.closest('[data-response-group]').dataset.responseGroup);
+      const response = group.responses.find(item => item.id === row.dataset.viewResponse);
+      if (response) showResponseDrawer(response, Number(row.dataset.responseNumber));
+      return;
+    }
     const remove = event.target.closest('[data-delete-responses]');
     if (remove && !remove.disabled && canDelete && canInWorkspace('delete') && ownerId === workspaceOwner()) {
       const group = groups.get(remove.closest('[data-response-group]').dataset.responseGroup);
@@ -2526,6 +2616,45 @@ async function showResponses() {
     shareResponseFile(groups.get(section.dataset.responseGroup), button);
   });
   render();
+}
+
+function responseColumnValue(response, column) {
+  const question = (response.form_snapshot ?? response.forma_forms)?.questions?.find(item =>
+    String(item.id) === String(column.id) && item.title === column.title && item.type === column.type);
+  const answer = question && response.answers?.[question.id];
+  if (answer == null || answer === '') return null;
+  return answer.attachment_name ?? responseAnswerLabel(question, answer);
+}
+
+function renderResponseSummary(columns, rows) {
+  const charts = columns.filter(question => ['choice', 'rating'].includes(question.type)).map(question => {
+    const counts = new Map();
+    for (const { response } of rows) {
+      const label = responseColumnValue(response, question);
+      if (label !== null) counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    if (!counts.size) return '';
+    const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
+    return `<section class="response-chart"><h4 dir="auto">${escapeHtml(question.title)}</h4>
+      ${[...counts].sort((a,b) => b[1] - a[1]).map(([label, count]) => `<div>
+        <bdi>${escapeHtml(label)}</bdi><bdi>${count}</bdi>
+        <progress max="${total}" value="${count}" aria-label="${escapeHtml(label)}"></progress></div>`).join('')}</section>`;
+  }).join('');
+  return charts ? `<div class="response-summary">${charts}</div>` : `<p>${translate('لا توجد إجابات اختيارية لعرض ملخصها.')}</p>`;
+}
+
+function showResponseDrawer(response, number) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'response-drawer';
+  dialog.setAttribute('aria-labelledby', 'responseDrawerTitle');
+  dialog.innerHTML = `<header><h2 id="responseDrawerTitle">${translate('الرد رقم')} <bdi>${number}</bdi></h2>
+    <button type="button" class="btn soft" data-close autofocus>${translate('إغلاق')}</button></header>
+    <time datetime="${escapeHtml(response.submitted_at)}">${formatWorkspaceDate(response.submitted_at)}</time>
+    ${renderResponse(response, number, false)}`;
+  $('details', dialog).open = true;
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 function confirmResponseDeletion(ids) {
@@ -2650,7 +2779,7 @@ function renderResponse(response, number, includeDate = true) {
       <div class="response-body">
         ${form?.welcome ? `<h3>${escapeHtml(form.welcome)}</h3>` : ''}
         ${form?.description ? `<p>${escapeHtml(form.description)}</p>` : ''}
-        ${response.form_snapshot ? '' : `<p class="response-note"><span aria-hidden="true">ⓘ</span> ${translate('سُجّل هذا الرد قبل حفظ نسخ النماذج. تظهر الأسئلة بصيغتها الحالية.')}</p>`}
+        ${response.form_snapshot ? '' : `<p class="response-note">${translate('قد تختلف بعض الأسئلة عن وقت إرسال الرد.')}</p>`}
         ${rows.length ? `<dl>${rows.join('')}</dl>` : `<p>${translate('لا توجد إجابات في هذا الرد.')}</p>`}
       </div>
     </details>`;
@@ -2800,7 +2929,6 @@ function syncBuilderTitle() {
   const field = $('#formTitle');
   if (/[\r\n]/.test(field.value)) field.value = field.value.replace(/[\r\n]+/g, ' ');
   field.parentElement.dataset.title = field.value;
-  $('#builderCanvasTitle').textContent = field.value;
 }
 
 $('#formTitle').addEventListener('keydown', event => {

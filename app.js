@@ -88,7 +88,7 @@ function enterApp({ animate = false } = {}) {
   app.classList.toggle('app-login-enter', animate);
   app.classList.remove('hidden');
   applyWorkspaceAppearance();
-  $('.sidebar').append($('#languagePicker'));
+  $('#sidebarLanguage').append($('#languagePicker'));
 
   const firstName = displayFirstName(profile.name);
   $('#userName').textContent = profile.name || translate('مستخدم FORMA');
@@ -97,6 +97,7 @@ function enterApp({ animate = false } = {}) {
   $('#helloName').dir = 'auto';
   $('#userEmail').dir = 'ltr';
   $('#avatar').textContent = firstName[0] || 'F';
+  $('#sidebarMenuName').textContent = $('#userName').textContent;
   showWorkspaceTab($('.side-links [data-tab="forms"]'));
   loadWorkspaces().catch(console.error);
   const access = loadPlatformAccess().catch(console.error);
@@ -220,15 +221,15 @@ for (const tab of $$('.side-links [data-tab]')) {
   label.textContent = tab.dataset.label;
   tab.replaceChildren(icon, label);
 }
-const logoutButton = $('.user-card [data-action="logout"]');
+const logoutButton = $('#sidebarAccountMenu [data-action="logout"]');
 logoutButton.setAttribute('aria-label', translate('تسجيل الخروج'));
 logoutButton.title = translate('تسجيل الخروج');
-logoutButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 21H5V3h9v5m0 8v5m-5-9h12m-4-4 4 4-4 4"/></svg>';
+logoutButton.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 21H5V3h9v5m0 8v5m-5-9h12m-4-4 4 4-4 4"/></svg>');
 $('.side-links').id = 'workspaceNavigation';
 const navigationToggle = document.createElement('button');
 navigationToggle.type = 'button';
 navigationToggle.className = 'btn soft workspace-menu';
-navigationToggle.textContent = '☰';
+navigationToggle.innerHTML = '<svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg>';
 navigationToggle.setAttribute('aria-label', translate('القائمة'));
 navigationToggle.title = translate('القائمة');
 navigationToggle.setAttribute('aria-controls', 'workspaceNavigation');
@@ -239,14 +240,35 @@ navigationToggle.addEventListener('click', () => {
   if (!mobileNavigation.matches) {
     const compact = $('#appView').classList.toggle('workspace-compact');
     navigationToggle.setAttribute('aria-expanded', String(!compact));
+    try { localStorage.setItem('forma_sidebar_compact', String(compact)); } catch {}
     return;
   }
   const open = $('.sidebar').classList.toggle('navigation-open');
   navigationToggle.setAttribute('aria-expanded', String(open));
 });
 
+$('.sidebar-plan [data-open-plans]').addEventListener('click', () => {
+  showWorkspaceTab($('.side-links [data-tab="settings"]'));
+  $('[data-settings-jump="subscription"]')?.click();
+});
+const sidebarMenu = $('#sidebarAccountMenu');
+const sidebarAccount = $('#sidebarAccount');
+try { $('#appView').classList.toggle('workspace-compact', localStorage.getItem('forma_sidebar_compact') === 'true'); } catch {}
+sidebarMenu.addEventListener('beforetoggle', event => {
+  sidebarAccount.setAttribute('aria-expanded', String(event.newState === 'open'));
+  if (event.newState !== 'open') return;
+  const box = sidebarAccount.getBoundingClientRect();
+  const left = document.documentElement.dir === 'rtl' ? box.right - 248 : box.left;
+  sidebarMenu.style.left = Math.max(8, Math.min(innerWidth - 256, left)) + 'px';
+  sidebarMenu.style.bottom = Math.max(8, innerHeight - box.top + 8) + 'px';
+});
+window.addEventListener('resize', () => sidebarMenu.hidePopover());
+sidebarMenu.addEventListener('click', event => {
+  if (event.target.closest('[data-action="logout"]')) sidebarMenu.hidePopover();
+});
+
 function showWorkspaceTab(tab) {
-  if (!tab || tab.classList.contains('hidden')) return;
+  if (!tab || tab.classList.contains('hidden') || (teamWorkspace && ['users', 'ownerAdmin'].includes(tab.dataset.tab))) return;
   const views = {
     forms: () => renderDashboard($('#searchForms').value),
     responses: showResponses, templatesApp: showTemplates, users: showUsers,
@@ -258,6 +280,8 @@ function showWorkspaceTab(tab) {
     if (item === tab) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   }
+  sidebarMenu.hidePopover();
+
   const heading = $('#workspacePageTitle');
   heading.textContent = tab.dataset.label;
   heading.tabIndex = -1;
@@ -278,6 +302,12 @@ $('#searchForms').addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.isComposing) showWorkspaceTab($('.side-links [data-tab="forms"]'));
 });
 document.addEventListener('keydown', event => {
+  if (event.code === 'KeyN' && !event.repeat && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+      && account && !$('#appView').classList.contains('hidden') && canInWorkspace('create')
+      && !event.target.closest('input,textarea,select,[contenteditable]') && !document.querySelector('dialog[open],#sidebarAccountMenu:popover-open')) {
+    event.preventDefault();
+    $('.sidebar .new-form').click();
+  }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k'
       && !$('#appView').classList.contains('hidden') && !document.querySelector('dialog[open]')) {
     event.preventDefault();
@@ -907,6 +937,7 @@ $('#dashboard').addEventListener('click', async event => {
         .eq('id', form.id).select('id').single();
       if (error) throw error;
       form.archived_at = archivedAt;
+      updateSidebar();
       if (activeWorkspaceTab() === 'forms') renderDashboard($('#searchForms').value);
       toast(translate(archivedAt ? 'تمت أرشفة النموذج' : 'تمت استعادة النموذج'));
     } catch (error) {
@@ -1753,6 +1784,85 @@ function reportDatabaseError(error) {
   toast(translate('تعذر الاتصال بقاعدة البيانات.'));
 }
 
+function responseVisitKey() {
+  return 'forma_responses_seen:' + account.id + ':' + workspaceOwner();
+}
+
+function setSidebarBadge(tab, value, isNew = false) {
+  const button = $(`.side-links [data-tab="${tab}"]`);
+  let badge = $('.sidebar-badge', button);
+  if (!badge) {
+    badge = document.createElement('span');
+    badge.className = 'sidebar-badge';
+    button.append(badge);
+  }
+  badge.hidden = value === null || (isNew && !value);
+  badge.classList.toggle('sidebar-badge-new', isNew);
+  const number = new Intl.NumberFormat(locale).format(value ?? 0);
+  const text = isNew ? translate('{count} جديدة').replace('{count}', number) : number;
+  badge.textContent = text;
+  button.title = badge.hidden ? button.dataset.label : button.dataset.label + ' · ' + text;
+  button.setAttribute('aria-label', button.title);
+}
+
+function recordResponseVisit() {
+  if (!account || !canInWorkspace('responses')) return;
+  try { localStorage.setItem(responseVisitKey(), new Date().toISOString()); } catch {}
+  setSidebarBadge('responses', 0, true);
+}
+
+function updateSidebar() {
+  const owner = workspaceOwner();
+  const visitor = account.id;
+  const current = () => account?.id === visitor && workspaceOwner() === owner;
+  $('#sidebarMenuName').textContent = $('#userName').textContent;
+  $('#sidebarAccountRole').textContent = translate(teamWorkspace ? 'عضو الفريق' : 'المالك') + ' · ' + $('#currentLanguage').textContent.trim();
+  setSidebarBadge('forms', cloudForms.filter(form => !form.archived_at).length);
+  setSidebarBadge('responses', 0, true);
+  const card = $('.sidebar-plan');
+  card.hidden = true;
+  $('[data-tab="users"] .sidebar-badge')?.remove();
+  if (canInWorkspace('responses') && activeWorkspaceTab() !== 'responses') {
+    let seen;
+    try {
+      const key = responseVisitKey();
+      seen = localStorage.getItem(key);
+      if (!seen) localStorage.setItem(key, new Date().toISOString());
+    } catch {}
+    if (seen) backend.from('forma_responses').select('id,forma_forms!inner(owner_id)', { count: 'exact', head: true })
+      .eq('forma_forms.owner_id', owner).gt('submitted_at', seen).then(({ count, error }) => {
+        if (!error && current() && activeWorkspaceTab() !== 'responses' && localStorage.getItem(responseVisitKey()) === seen) {
+          setSidebarBadge('responses', count, true);
+        }
+      }, console.error);
+  }
+  if (teamWorkspace) return;
+  readWorkspacePlan().then(plan => {
+    if (!current()) return;
+    if (plan === 'basic') {
+      const badge = document.createElement('span');
+      badge.className = 'sidebar-badge';
+      badge.textContent = translate('بلس') + ' / ' + translate('برو');
+      const team = $('[data-tab="users"]');
+      $('.sidebar-badge', team)?.remove();
+      team.append(badge);
+    }
+    const count = cloudForms.reduce((sum, form) => sum + form.responses, 0);
+    const format = new Intl.NumberFormat(locale);
+    $('#sidebarPlanName').textContent = translate(subscriptionPlans.find(item => item.key === plan).name);
+    $('#sidebarUsage').textContent = plan === 'basic' ? format.format(count) + ' / ' + format.format(500) : format.format(count) + ' / ∞';
+    const progress = $('progress', card);
+    progress.hidden = plan !== 'basic';
+    progress.value = count;
+    card.hidden = false;
+    const upgrade = $('[data-open-plans]', card);
+    upgrade.hidden = true;
+    if (plan === 'basic') backend.functions.invoke('whop-checkout', { body: { action: 'status' } }).then(({ data }) => {
+      if (current() && !card.hidden) upgrade.hidden = data?.enabled !== true;
+    }).catch(console.error);
+  }).catch(console.error);
+}
+
 async function loadForms() {
   const ownerId = workspaceOwner();
   const baseColumns = 'id,title,welcome,description,questions,published,updated_at,forma_responses(count)';
@@ -1773,6 +1883,7 @@ async function loadForms() {
     desc: form.description,
     responses: form.forma_responses?.[0]?.count ?? 0,
   }));
+  updateSidebar();
   if ($('.side-links [data-tab="forms"]').classList.contains('active')) renderDashboard();
   else updateSettingsUsage();
 }
@@ -2257,6 +2368,7 @@ $('#dashboard').addEventListener('submit', async event => {
     if (profile) {
       $('#userName').textContent = user().name;
       $('#userEmail').textContent = account.email;
+      $('#sidebarMenuName').textContent = user().name;
       const settingsName = $('#settingsName');
       if (form.isConnected && settingsName) {
         settingsName.textContent = user().name;
@@ -2498,6 +2610,7 @@ async function showResponses() {
   }
   if (!list.isConnected || ownerId !== workspaceOwner()) return;
   list.removeAttribute('aria-busy');
+  recordResponseVisit();
   if (!groups.size) {
     list.innerHTML = `<h3>${translate('لا توجد ردود جديدة بعد')}</h3>`;
     return;

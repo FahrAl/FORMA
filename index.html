@@ -28,7 +28,7 @@
   <link rel="icon" type="image/svg+xml" sizes="any" href="brand/favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="brand/app-icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="site.css?v=387842fa34ae">
+  <link rel="stylesheet" href="site.css?v=b2c4a246d6c5">
   <script>
     document.addEventListener('error', event => {
       const image = event.target;
@@ -123,7 +123,33 @@
   </main>
 
   <main id="appView" class="app hidden">
-    <aside class="sidebar"><div class="brand"><img class="brand-mark official-symbol" src="brand/symbol-color.svg" alt="" width="36" height="36"><img class="official-logo" src="brand/horizontal-light.svg" alt="FORMA" width="240" height="74"></div><label class="workspace-switch" hidden>مساحة العمل<select id="workspaceSelect"></select></label><button class="new-form" data-action="newForm">＋ نموذج جديد</button><div class="side-links"><button class="active" data-tab="forms">نماذجي</button><button data-tab="responses">الردود</button><button data-tab="templatesApp">القوالب</button><button data-tab="users">المستخدمون</button><button class="hidden" data-tab="ownerAdmin">إدارة المنصة</button><button class="hidden" data-tab="support">الدعم والملاحظات</button><button data-tab="settings">الإعدادات</button></div><div class="user-card"><span id="avatar">م</span><div><b id="userName" dir="auto">مستخدم FORMA</b><small id="userEmail">user@forma.app</small></div><button data-action="logout" class="logout" >خروج</button></div></aside>
+    <aside class="sidebar">
+      <div class="sidebar-heading"><div class="brand"><img class="brand-mark official-symbol" src="brand/symbol-color.svg" alt="" width="36" height="36"><img class="official-logo" src="brand/horizontal-light.svg" alt="FORMA" width="240" height="74"></div></div>
+      <label class="workspace-switch" hidden>مساحة العمل<select id="workspaceSelect"></select></label>
+      <button type="button" class="new-form" data-action="newForm" aria-keyshortcuts="N" aria-label="نموذج جديد" title="N"><span class="sidebar-plus" aria-hidden="true">+</span><span class="sidebar-text">نموذج جديد</span><kbd aria-hidden="true">N</kbd></button>
+      <nav class="side-links" aria-label="مساحة العمل">
+        <div class="sidebar-group"><small class="sidebar-group-label">العمل</small>
+          <button type="button" class="active" data-tab="forms">نماذجي</button>
+          <button type="button" data-tab="responses">الردود</button>
+          <button type="button" data-tab="templatesApp">القوالب</button>
+        </div>
+        <div class="sidebar-group sidebar-admin"><small class="sidebar-group-label">الإدارة · للمالك فقط</small>
+          <button type="button" data-tab="users">فريق العمل</button>
+          <button type="button" class="hidden" data-tab="ownerAdmin">إدارة المنصة</button>
+        </div>
+        <div class="sidebar-bottom">
+          <section class="sidebar-plan" hidden><div><strong id="sidebarPlanName"></strong><bdi id="sidebarUsage"></bdi></div><progress max="500" aria-label="استهلاك الردود"></progress><button type="button" data-open-plans hidden>الترقية إلى بلس</button></section>
+          <button type="button" data-tab="settings">الإعدادات</button>
+        </div>
+        <button class="user-card" id="sidebarAccount" type="button" aria-expanded="false" popovertarget="sidebarAccountMenu" aria-label="قائمة الحساب"><span id="avatar">م</span><span class="sidebar-account-text"><b id="userName" dir="auto"></b><small id="sidebarAccountRole"></small></span><span class="sidebar-account-chevron" aria-hidden="true">⌃</span></button>
+        <div id="sidebarAccountMenu" popover>
+          <b id="sidebarMenuName" dir="auto"></b><small id="userEmail" dir="ltr"></small>
+          <div id="sidebarLanguage"></div>
+          <button type="button" data-tab="support">المساعدة والدعم</button>
+          <button type="button" data-action="logout" class="logout"><span>تسجيل الخروج</span></button>
+        </div>
+      </nav>
+    </aside>
     <section class="workspace"><header class="app-head"><div><h2 id="workspacePageTitle">نماذجي</h2><p id="workspaceWelcome">مرحباً، <bdi id="helloName"></bdi></p></div><div class="search"><input id="searchForms" placeholder="ابحث في نماذجك"></div></header><div id="dashboard"></div></section>
   </main>
 
@@ -187,7 +213,7 @@
     </div>
     <p id="shareFormStatus" role="status"></p>
   </dialog>
-  <script src="i18n.js?v=292cd80d5090"></script>
+  <script src="i18n.js?v=d6347d610284"></script>
   <script src="supabase-2.120.0.js"></script>
-  <script src="app.js?v=a7a88b707d3e"></script>
+  <script src="app.js?v=1a3bea6583bb"></script>
 </body></html>

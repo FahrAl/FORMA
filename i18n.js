@@ -601,6 +601,19 @@ for (const row of [
 ]) translations.set(row[0], row);
 
 let savedLocale;
+for (const [key, ...values] of [
+  ['العمل', 'Workspace', 'Trabajo', 'Arbeitsbereich', 'Çalışma alanı'],
+  ['الإدارة · للمالك فقط', 'Administration · owner only', 'Administración · solo propietario', 'Verwaltung · nur Inhaber', 'Yönetim · yalnızca sahip'],
+  ['فريق العمل', 'Team', 'Equipo', 'Team', 'Ekip'],
+  ['المساعدة والدعم', 'Help and support', 'Ayuda y soporte', 'Hilfe und Support', 'Yardım ve destek'],
+  ['قائمة الحساب', 'Account menu', 'Menú de cuenta', 'Kontomenü', 'Hesap menüsü'],
+  ['المالك', 'Owner', 'Propietario', 'Inhaber', 'Sahip'],
+  ['عضو الفريق', 'Team member', 'Miembro del equipo', 'Teammitglied', 'Ekip üyesi'],
+  ['استهلاك الردود', 'Response usage', 'Uso de respuestas', 'Antwortkontingent', 'Yanıt kullanımı'],
+]) {
+  if (!translations.has(key)) translations.set(key, [key, ...values]);
+}
+translations.set('{count} جديدة', ['{count} جديدة', '{count} new', '{count} nuevas', '{count} neu', '{count} yeni']);
 try { savedLocale = localStorage.getItem('forma_locale'); } catch {}
 const locale = localeNames.includes(savedLocale) ? savedLocale : 'ar';
 

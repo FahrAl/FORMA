@@ -1183,7 +1183,6 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
 }
 
 #userName { unicode-bidi:plaintext; text-align:start; }
-#appView:has(.forms-dashboard .new-form-section) .sidebar .new-form { display:none; }
 #appView .forms-grid.single-form-grid { grid-template-columns:minmax(0, min(100%,36rem)); }
 .form-card-metrics { grid-auto-columns:minmax(0,1fr); }
 .platform-bars span { max-inline-size:22px; }
@@ -1244,3 +1243,62 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
   #appView .response-list > .view-toolbar { display:flex; }
   #appView .response-list > .view-toolbar > label:first-child { flex:1 1 8rem; }
 }
+
+/* Workspace sidebar */
+#appView .sidebar { gap:.7rem; padding: .9rem .75rem; }
+#appView .sidebar-heading { display:flex; align-items:center; justify-content:space-between; gap:.4rem; min-width:0; }
+#appView .sidebar-heading .brand { flex:0 1 auto; min-width:0; }
+#appView .workspace-menu { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; padding:.4rem; flex:none; }
+#appView .sidebar .new-form { display:flex; align-items:center; justify-content:center; gap:.55rem; min-height:44px; margin:0; border-radius:11px; }
+#appView .sidebar .new-form kbd { background:#ffffff66; color:#23213b; padding:.15rem .3rem; border-radius:5px; font-size:.7rem; }
+.sidebar-plus { font-size:1.3rem; line-height:1; }
+#appView .side-links { display:flex; flex:1; flex-direction:column; gap:.7rem; width:100%; min-width:0; }
+.sidebar-group, .sidebar-bottom { display:grid; gap:.15rem; }
+.sidebar-group + .sidebar-group { border-block-start:1px solid var(--line); padding-block-start:.65rem; }
+.sidebar-group-label { padding:.35rem .55rem; color:var(--muted); font-weight:650; font-size:.73rem; }
+#appView.team-workspace .sidebar-admin { display:none; }
+.sidebar-bottom { margin-block-start:auto; gap:.55rem; }
+#appView .side-links button[data-tab] { position:relative; display:flex; align-items:center; gap:.5rem; min-height:44px; text-align:start; padding:.45rem .55rem; width:100%; }
+#appView .side-links button[data-tab].hidden { display:none; }
+#appView .side-links [aria-current="page"] { font-weight:750; }
+#appView .side-links [aria-current="page"]::before { content:""; position:absolute; inset-inline-start:0; inset-block:22%; width:3px; border-radius:4px; background:currentColor; }
+.sidebar-badge { margin-inline-start:auto; white-space:nowrap; font-size:.69rem; font-weight:700; }
+.sidebar-badge-new { background:#ff9b4c; color:#211a30; border-radius:12px; padding:.18rem .38rem; }
+.sidebar-plan { background:var(--soft); border:1px solid var(--line); border-radius:11px; padding:.65rem; font-size:.75rem; color:var(--ink); }
+.sidebar-plan > div { display:flex; justify-content:space-between; gap:.25rem; }
+.sidebar-plan progress { width:100%; height:.55rem; accent-color:var(--brand); }
+#appView .sidebar-plan button { padding:.35rem 0 0; color:var(--brand); font-weight:700; text-align:start; }
+#appView #sidebarAccount { display:flex; gap:.5rem; align-items:center; min-height:44px; width:100%; margin:0; border-block-start:1px solid var(--line); border-radius:0; padding:.55rem .2rem 0; color:var(--ink); text-align:start; }
+#sidebarAccount #avatar { flex:none; background:#2536c7; color:white; }
+#sidebarAccount .sidebar-account-text { flex:1; display:block; width:auto; height:auto; background:none; color:inherit; border-radius:0; min-width:0; }
+#sidebarAccount .sidebar-account-chevron { display:block; width:auto; height:auto; background:none; }
+#sidebarAccountMenu { position:fixed; inset:auto; margin:0; width:248px; max-height:calc(100dvh - 5rem); overflow:auto; padding:.7rem; border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:14px; box-shadow:0 16px 42px #181e4a38; }
+#sidebarAccountMenu > :is(b,small) { display:block; overflow-wrap:anywhere; }
+#sidebarAccountMenu #userEmail { text-align:start; color:var(--muted); margin:.2rem 0 .5rem; }
+#sidebarAccountMenu #sidebarLanguage { border-block-start:1px solid var(--line); padding-block-start:.3rem; }
+#sidebarAccountMenu .language-options { position:static; min-width:0; }
+#sidebarAccountMenu .logout { display:flex; gap:.55rem; align-items:center; min-height:44px; width:100%; border-block-start:1px solid var(--line); color:#b72c2a; }
+#sidebarAccountMenu .logout svg { width:18px; fill:none; stroke:currentColor; stroke-width:1.8; }
+#appView.workspace-dark #sidebarAccountMenu .logout { color:#ffa39f; }
+#appView .sidebar :is(.sidebar-badge,.sidebar-plan,.sidebar-plan button,.sidebar-plan progress)[hidden] { display:none; }
+@media (min-width:801px) {
+  #appView.workspace-compact .sidebar-heading { flex-direction:column; gap:.2rem; }
+  #appView.workspace-compact .sidebar .new-form { display:flex; min-width:44px; padding:.25rem; }
+  #appView.workspace-compact .sidebar .new-form :is(.sidebar-text,kbd),
+  #appView.workspace-compact .sidebar :is(.sidebar-group-label,.sidebar-plan,.sidebar-account-text,.sidebar-account-chevron,.sidebar-badge:not(.sidebar-badge-new)) { display:none; }
+  #appView.workspace-compact .side-links .sidebar-badge-new { position:absolute; inset-block-start:5px; inset-inline-end:5px; width:8px; height:8px; padding:0; font-size:0; }
+  #appView.workspace-compact .side-links button[data-tab], #appView.workspace-compact #sidebarAccount { justify-content:center; }
+}
+@media (max-width:800px) {
+  #appView .sidebar { grid-template-columns:minmax(0,1fr) auto; }
+  #appView .sidebar-heading { grid-column:1; }
+  #appView .sidebar .new-form { grid-column:2; }
+  #appView .sidebar .new-form kbd { display:none; }
+  #appView .workspace-menu { min-height:44px; width:44px; }
+  #appView .sidebar.navigation-open .side-links { display:flex; }
+  #appView .sidebar .side-links .workspace-tab-label { display:inline; }
+}
+
+#appView.no-team-create .sidebar .new-form { display:none; }
+#appView .sidebar .workspace-menu .workspace-icon { margin:0; }
+#sidebarAccountMenu .language-options button { min-height:44px; }

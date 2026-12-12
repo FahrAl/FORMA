@@ -1249,7 +1249,6 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
 #appView .sidebar-heading .brand { flex:0 1 auto; min-width:0; }
 #appView .workspace-menu { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; padding:.4rem; flex:none; }
 #appView .sidebar .new-form { display:flex; align-items:center; justify-content:center; gap:.55rem; min-height:44px; margin:0; border-radius:11px; }
-#appView .sidebar .new-form kbd { background:#ffffff66; color:#23213b; padding:.15rem .3rem; border-radius:5px; font-size:.7rem; }
 .sidebar-plus { font-size:1.3rem; line-height:1; }
 #appView .side-links { display:flex; flex:1; flex-direction:column; gap:.7rem; width:100%; min-width:0; }
 .sidebar-group, .sidebar-bottom { display:grid; gap:.15rem; }
@@ -1283,7 +1282,7 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
 @media (min-width:801px) {
   #appView.workspace-compact .sidebar-heading { flex-direction:column; gap:.2rem; }
   #appView.workspace-compact .sidebar .new-form { display:flex; min-width:44px; padding:.25rem; }
-  #appView.workspace-compact .sidebar .new-form :is(.sidebar-text,kbd),
+  #appView.workspace-compact .sidebar .new-form .sidebar-text,
   #appView.workspace-compact .sidebar :is(.sidebar-group-label,.sidebar-plan,.sidebar-account-text,.sidebar-account-chevron,.sidebar-badge:not(.sidebar-badge-new)) { display:none; }
   #appView.workspace-compact .side-links .sidebar-badge-new { position:absolute; inset-block-start:5px; inset-inline-end:5px; width:8px; height:8px; padding:0; font-size:0; }
   #appView.workspace-compact .side-links button[data-tab], #appView.workspace-compact #sidebarAccount { justify-content:center; }
@@ -1292,7 +1291,6 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
   #appView .sidebar { grid-template-columns:minmax(0,1fr) auto; }
   #appView .sidebar-heading { grid-column:1; }
   #appView .sidebar .new-form { grid-column:2; }
-  #appView .sidebar .new-form kbd { display:none; }
   #appView .workspace-menu { min-height:44px; width:44px; }
   #appView .sidebar.navigation-open .side-links { display:flex; }
   #appView .sidebar .side-links .workspace-tab-label { display:inline; }

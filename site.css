@@ -1376,3 +1376,12 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
 
 /* Programmatic focus targets (headings/status moved to for screen readers) need no visible ring. */
 [tabindex="-1"]:focus { outline: none; }
+
+/* Closed / unavailable shared form: centered card instead of bare text. */
+.shared-form-page .shared-form-view:has(.form-unavailable) { display:grid; place-items:center; text-align:center; }
+.shared-form-page .shared-form-view:has(.form-unavailable) #sharedFormContent { inline-size:100%; max-inline-size:34rem; }
+.form-unavailable { background:white; border:1px solid var(--line); border-radius:18px; padding:clamp(1.5rem,6vw,3rem); box-shadow:0 18px 50px -30px rgba(23,37,128,.35); }
+.form-unavailable h1 { font-size:clamp(1.4rem,4vw,1.9rem); margin:0 0 .6rem; }
+.form-unavailable p { margin:0; line-height:1.8; }
+.form-unavailable-icon { background:#eef0ff; color:var(--forma-blue,#2336c7); }
+.form-unavailable-icon svg { width:1.9rem; height:1.9rem; }

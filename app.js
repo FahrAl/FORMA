@@ -2300,11 +2300,11 @@ async function openSharedForm(id) {
   if (error || !data) {
     const closed = !error && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
       ? (await backend.rpc('forma_public_form_closed', { form_uuid: id })).data === true : false;
-    showSharedFormUnavailable(closed ? 'هذا النموذج مغلق أمام الردود.' : undefined);
+    showSharedFormUnavailable(closed ? 'closed' : undefined);
     return;
   }
   if (data.closes_at && new Date(data.closes_at) <= new Date()) {
-    showSharedFormUnavailable('هذا النموذج مغلق أمام الردود.');
+    showSharedFormUnavailable('closed');
     return;
   }
   sharedForm = { ...data, desc: data.description };
@@ -2316,11 +2316,25 @@ async function openSharedForm(id) {
   preview();
 }
 
-function showSharedFormUnavailable(reason = 'هذا النموذج غير متاح.') {
-  const message = document.createElement('p');
-  message.setAttribute('role', 'status');
-  message.textContent = translate(typeof reason === 'string' ? reason : 'هذا النموذج غير متاح.');
-  $('#sharedFormContent').replaceChildren(message);
+function showSharedFormUnavailable(reason) {
+  const closed = reason === 'closed';
+  const card = document.createElement('section');
+  card.className = 'submission-confirmation form-unavailable';
+  card.setAttribute('role', 'status');
+  const icon = document.createElement('span');
+  icon.className = 'submission-check form-unavailable-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = closed
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>';
+  const title = document.createElement('h1');
+  title.textContent = translate(closed ? 'النموذج مغلق' : 'النموذج غير متاح');
+  const body = document.createElement('p');
+  body.textContent = translate(closed
+    ? 'أوقف مالك النموذج استقبال الردود حاليًا.'
+    : 'قد يكون الرابط غير صحيح، أو أن مالك النموذج أوقف نشره.');
+  card.append(icon, title, body);
+  $('#sharedFormContent').replaceChildren(card);
 }
 
 let previewOpenRequest = 0;
@@ -3558,7 +3572,7 @@ $('#builderDialog').addEventListener('cancel', event => {
 const shareParams = new URL(location.href).searchParams;
 const sharedId = shareParams.get('form') ?? decodeFormId(shareParams.get('f'));
 if (shareParams.has('form') || shareParams.has('f')) {
-  if (backend && sharedId) openSharedForm(sharedId).catch(showSharedFormUnavailable);
+  if (backend && sharedId) openSharedForm(sharedId).catch(() => showSharedFormUnavailable());
   else showSharedFormUnavailable();
 } else backend?.auth.getSession().then(async ({ data, error }) => {
   if (error) return showAuthError(error);

@@ -1373,3 +1373,6 @@ body:has(#homeView:not(.hidden)) > #homeNavigation.is-scrolled { background:#172
   .shared-survey .survey-safety { margin:0; }
   .shared-survey .q { scroll-margin-block-end:10rem; }
 }
+
+/* Programmatic focus targets (headings/status moved to for screen readers) need no visible ring. */
+[tabindex="-1"]:focus { outline: none; }

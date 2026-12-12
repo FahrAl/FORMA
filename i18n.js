@@ -43,6 +43,7 @@ const translations = new Map([["المميزات","Features","Funciones","Funkti
 ["ابدأ مجاناً. طوّر خطتك عندما تكبر.","Start for free and upgrade as you grow.","Empieza gratis y amplía tu plan cuando crezcas.","Starte kostenlos und wechsle bei Bedarf den Tarif.","Ücretsiz başla, büyüdükçe planını yükselt."],
 ["ابدأ الآن","Get started","Empieza ahora","Jetzt starten","Şimdi başla"],
 ["＋ نموذج جديد","＋ New form","＋ Nuevo formulario","＋ Neues Formular","＋ Yeni form"],
+["نموذج جديد","New form","Nuevo formulario","Neues Formular","Yeni form"],
 ["نماذجي","My forms","Mis formularios","Meine Formulare","Formlarım"],
 ["الردود","Responses","Respuestas","Antworten","Yanıtlar"],
 ["مستخدم FORMA","FORMA user","Usuario de FORMA","FORMA-Konto","FORMA kullanıcısı"],
